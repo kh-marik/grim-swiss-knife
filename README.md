@@ -111,7 +111,7 @@ The **Mods** tab: language (English, Russian), font and size, theme, game speed,
 
 ## Install
 
-Needs the 64-bit game (Steam or GOG).
+Needs the 64-bit game (Steam or GOG). Tested with Grim Dawn **v1.3.1.2 (x64)**.
 
 ### Windows
 
