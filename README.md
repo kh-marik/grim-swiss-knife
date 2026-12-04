@@ -1,6 +1,6 @@
 # Grim Swiss Knife
 
-A pack of in-game tools for **Grim Dawn**: loot filter with auto pickup, buff and cooldown tracker, damage meter, resistance overlay, coloured item tooltips and teleport points. Everything lives in one settings window opened with **F8**, works on Windows (Steam and GOG) and on the Steam Deck, and changes no game files.
+A pack of in-game tools for **Grim Dawn**: loot filter with auto pickup, buff and cooldown tracker, damage meter, resistance overlay, coloured item tooltips and teleport points. Everything lives in one settings window opened with **F8**, works on Windows (Steam and GOG) and on the Steam Deck, and does not modify the game's own files.
 
 **[Download the latest release](https://github.com/kh-marik/grim-swiss-knife/releases/latest)** · [All releases](https://github.com/kh-marik/grim-swiss-knife/releases)
 
@@ -41,9 +41,9 @@ Named filters made of rules that are checked from top to bottom; the first rule 
 Four narrow windows: buffs, debuffs, auras and cooldowns, with skill icons from the game, remaining time and a tag of the source (skill, item, devotion, summon, enemy).
 
 - Tooltip with the stat lines of an effect, journal of what was applied and when.
-- Lists "hide" and "remind me when it is missing".
-- Crowd control plate with a sound.
-- Per window: direction, row limit, title, name colour; common scale and opacity.
+- A list of effects to hide and a list of effects to remind about when they are missing.
+- A warning with a sound when the character is under crowd control.
+- Per window: direction, row limit, title, name colour; scale and opacity for all windows.
 
 ![BuffTracker windows](docs/img/bufftracker-windows.png)
 
@@ -59,7 +59,7 @@ Four narrow windows: buffs, debuffs, auras and cooldowns, with skill icons from 
 
 ### DamageMeter
 
-Damage by source with tabs Types, Skills, Pets and Taken: DPS, peak, total, best hit and share. Counts damage over time and retaliation, keeps the last fight on screen, has a compact view. **F7** switches the tab.
+Damage by source with tabs Types, Skills, Pets and Taken: DPS, peak, total, best hit and share. Counts damage over time and retaliation, keeps the last fight on screen, has a compact view. **F7** switches to the next tab of the meter.
 
 ![DamageMeter and ResistsTracker overlays](docs/img/overview-damage-resists.png)
 
@@ -142,7 +142,7 @@ At game start the pack checks this repository for a new release and shows a noti
 ## Settings and removal
 
 - Settings, filters, teleport points and logs are in `x64\plugins\GrimSwissKnife\`.
-- To remove the pack delete `x64\dsound.dll`, `x64\plugins\GrimSwissKnife.asi` and the folder `x64\plugins\GrimSwissKnife\`.
+- To remove the pack delete `x64\dsound.dll`, `x64\plugins\GrimSwissKnife.asi` and the folder `x64\plugins\GrimSwissKnife\`. On the Steam Deck also clear the launch options.
 
 ## Credits
 
