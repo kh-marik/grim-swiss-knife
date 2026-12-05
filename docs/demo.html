@@ -549,7 +549,7 @@ function buildHost() {
     h('div', {}, h('b', {}, 'Demo: updates'), ' (state shown in the Updates section)'), h('div', { class: 'ctl' }, h('label', {}, 'Update state ', upSel)),
     h('div', {}, h('b', {}, 'Demo: host'), ' (game speed API, mod status)'),
     h('div', { class: 'ctl' }, h('label', {}, h('input', { type: 'checkbox', checked: true, onchange: e => { ST.speedApi = e.target.checked; HOSTWIN.r(); } }), ' Game speed API available'), h('label', {}, 'Mods ', stSel)),
-    h('div', {}, h('b', {}, 'Demo: toast plate'), ' (top centre of the screen, one at a time, queued; drawn in the HUD layer, not part of the F8 window)'),
+    h('div', {}, h('b', {}, 'Demo: toast plate'), ' (top center of the screen, one at a time, queued; drawn in the HUD layer, not part of the F8 window)'),
     h('div', { class: 'ctl' },
       tb('Update available (10 s)', `Update ${UP.ver} is available \u2014 open the settings (F8)`, 10),
       tb('Update staged (10 s)', 'Update is ready, restart the game', 10),
@@ -670,7 +670,7 @@ function rtSettings() {
     ['Colors', () => [h('label', { class: 'row' }, csq(RT, 'cAt', cb), 'At cap'), h('label', { class: 'row' }, csq(RT, 'cBelow', cb), 'Below cap'), h('label', { class: 'row' }, csq(RT, 'cCap', cb), 'Cap (/80%)'),
       h('label', { class: 'row' }, csq(RT, 'cName', cb), 'Resist name'), h('label', { class: 'row' }, csq(RT, 'cWarn', cb), 'Warning'),
       row(btn('Reset colors', () => { Object.assign(RT, { cAt: '#7FD98F', cBelow: '#FF7B6B', cCap: '#9AA3AD', cName: '#E6E6E6', cWarn: '#F2C94C' }); RTS.draw(); cb(); })),
-      muted('Per-resist bar colours come from the host palette (Colors tab).')]],
+      muted('Per-resist bar colors come from the host palette (Colors tab).')]],
     ['Sounds', () => [sld('Master', RT, 'master', 0, 200, 1, v => v + '%', null, 18),
       row(chk('Shred sound', RT, 'shOn'), btn('Test', () => {})), sld('Shred', RT, 'shVol', 0, 200, 1, v => v + '%', null, 18),
       row(chk('Below cap sound', RT, 'bcOn'), btn('Test', () => {})), chk('Below cap only from debuffs', RT, 'bcDeb'), sld('Below cap', RT, 'bcVol', 0, 200, 1, v => v + '%', null, 18)]],
@@ -743,8 +743,8 @@ function dmTab() {
     const fill = r.dot ? `repeating-linear-gradient(45deg, ${alpha(bc, a)} 0 3px, transparent 3px 7px)` : `linear-gradient(${alpha(bc, a)}, ${alpha(bc, a)})`;
     const whole = DM.barMode === 'Whole row' || !DM.cPct;
     const ic = DM.icons ? h('span', { class: 'ico', style: `background:${T === 'Skills' || T === 'Pets' ? PAL[SK] : bc}` }) : null;
-    const grey = T === 'Pets';
-    const nm = h('td', { class: grey ? 'pet' : '' }, r.ch ? '\u00a0\u00a0' : '', (T === 'Pets' && !r.ch) || r.n.includes('(retaliation)') ? null : ic, r.n);
+    const gray = T === 'Pets';
+    const nm = h('td', { class: gray ? 'pet' : '' }, r.ch ? '\u00a0\u00a0' : '', (T === 'Pets' && !r.ch) || r.n.includes('(retaliation)') ? null : ic, r.n);
     const num = (v, pv) => h('td', { class: 'n' }, fnum(v), pv ? g(` (${fnum(pv)})`) : '');
     const cells = { DPS: num(r.dps, r.pdps), Peak: h('td', { class: 'n' }, fnum(r.pk)), Total: num(r.tot, r.pet), Best: h('td', { class: 'n' }, fnum(r.best)),
       '%': h('td', { class: 'n pc' }, !whole ? h('div', { class: 'pbar', style: `right:auto;inset:3px auto 3px 3px;width:calc(${len}% - 6px);background:${r.dot ? fill : `${alpha(bc, Math.min(1, a + .15))}`}` }) : null, h('span', { class: 'v' }, pct.toFixed(1) + '%')) };
@@ -1000,7 +1000,7 @@ function effListTab(remind) {
   });
   foot = dyn(() => row(h('span', { class: 'muted' }, `Checked: ${pool.filter(e => map[e.id]).length} of ${pool.length}`), btn('Clear all', () => { pool.forEach(e => delete map[e.id]); list.r(); foot.r(); refreshAll(); })));
   const si = h('input', { type: 'text', placeholder: 'Search', style: 'width:100%' }); si.oninput = () => { q.s = si.value; list.r(); };
-  return [...(remind ? [muted('A checked buff or pet stays as a grey row while it is not active'), sld('Blink when it goes missing, s', BT, 'blink', 0, 10, 1, null, refreshAll, 12)]
+  return [...(remind ? [muted('A checked buff or pet stays as a gray row while it is not active'), sld('Blink when it goes missing, s', BT, 'blink', 0, 10, 1, null, refreshAll, 12)]
     : [muted('Checked effects are not shown'), muted('Own effects are listed from the character right away; effects from enemies and allies are added once seen.')]), si, list, foot];
 }
 function btJournal() {
@@ -1105,7 +1105,7 @@ const AFFIX = [
 ];
 const SOUNDS = ['ding.wav', 'chime.wav', 'horn.wav'];
 const CTYPES = [['rarity', 'Rarity'], ['itemtype', 'Item type'], ['level', 'Level requirement'], ['clevel', 'Character level'], ['text', 'Text contains'], ['affix', 'Affix'], ['mast', 'For my masteries'],
-  ['set', 'Set item'], ['bp', 'Blueprint'], ['lore', 'Lore note'], ['armour', 'Armour'], ['stat', 'Stat'], ['res', 'Resistance count']];
+  ['set', 'Set item'], ['bp', 'Blueprint'], ['lore', 'Lore note'], ['armor', 'Armor'], ['stat', 'Stat'], ['res', 'Resistance count']];
 const CMODE = { set: [['any', 'any'], ['have', 'already have'], ['new', 'do not have yet']], bp: [['any', 'any'], ['known', 'already known'], ['new', 'not known yet']], lore: [['any', 'any'], ['have', 'already have'], ['new', 'do not have yet']] };
 const ARMC = [['none', 'Do not compare'], ['lower', 'Lower than worn in this slot'], ['notlower', 'Not lower than worn in this slot']];
 const MODEL = Object.fromEntries(Object.entries(CMODE).map(([k, v]) => [k, Object.fromEntries(v)]));
@@ -1116,7 +1116,7 @@ const LF = { vol: 70, auto: false, radius: 20, trig: 'move', combat: 'no', delay
       { on: true, name: 'Components', hide: false, pick: true, label: 'Y', sound: 'ding.wav', conds: [{ t: 'itemtype', v: ['Component'] }] },
       { on: true, name: '', hide: false, pick: false, label: 'I', sound: 'chime.wav', conds: [{ t: 'rarity', v: ['Monster Infrequent'] }, { t: 'stat', mode: 'any', min: '8', sel: ['Fire Resistance', 'Cold Resistance', 'Lightning Resistance'] }] },
       { on: false, name: '', hide: false, pick: false, label: '', sound: '', conds: [{ t: 'set', v: 'new' }] },
-      { on: true, name: '', hide: true, pick: false, label: '', sound: '', conds: [{ t: 'rarity', v: ['Common'] }, { t: 'clevel', min: '', max: '30' }, { t: 'armour', min: '', max: '', cmp: 'lower' }] },
+      { on: true, name: '', hide: true, pick: false, label: '', sound: '', conds: [{ t: 'rarity', v: ['Common'] }, { t: 'clevel', min: '', max: '30' }, { t: 'armor', min: '', max: '', cmp: 'lower' }] },
       { on: true, name: '', hide: false, pick: false, label: '', sound: '', conds: [{ t: 'itemtype', v: ['Ring', 'Amulet', 'Medal'] }, { t: 'res', n: 3, min: '' }] },
     ] },
     { name: 'Endgame', desc: '', rules: [{ on: true, name: '', hide: false, pick: false, label: '', sound: '', conds: [{ t: 'rarity', v: ['Legendary'] }] }] },
@@ -1161,7 +1161,7 @@ function ruleParts(r, forName) {
     else if (c.t === 'affix' && (c.sel.length || c.free)) ex.push('affix: ' + (c.sel.length ? c.sel.slice(0, 3).join(', ') + (c.sel.length > 3 ? ` +${c.sel.length - 3}` : '') : `"${c.free}"`));
     else if (c.t === 'res') ex.push(`resistances: ${c.n}+` + (c.min ? ` from ${c.min}%` : ''));
     else if (c.t === 'mast') ex.push('for my masteries');
-    else if (c.t === 'armour') { if (c.min !== '' || c.max !== '') rng('armour', c); if (c.cmp === 'lower') ex.push('lower than worn'); if (c.cmp === 'notlower') ex.push('not lower than worn'); }
+    else if (c.t === 'armor') { if (c.min !== '' || c.max !== '') rng('armor', c); if (c.cmp === 'lower') ex.push('lower than worn'); if (c.cmp === 'notlower') ex.push('not lower than worn'); }
     else if ((c.t === 'set' || c.t === 'bp' || c.t === 'lore') && c.v !== 'any') ex.push({ set: 'Set item', bp: 'Blueprint', lore: 'Lore note' }[c.t] + ': ' + MODEL[c.t][c.v]);
     else if (c.t === 'stat' && c.sel.length) ex.push((c.mode === 'all' && c.sel.length > 1 ? 'all of: ' : 'stat: ') + c.sel.slice(0, 3).join(', ') + (c.sel.length > 3 ? ` +${c.sel.length - 3}` : '') + (c.min ? ` >= ${c.min}` : ''));
   }
@@ -1182,7 +1182,7 @@ function lfFilterTab() {
       if (!r.broken) {
         bd.push(h('span', { class: 'bdg ' + (r.hide ? 'red' : 'grn') }, r.hide ? 'Hide' : 'Show'));
         if (!r.hide && r.pick) bd.push(h('span', { class: 'bdg blu' }, 'pickup'));
-        if (!r.hide && r.label) bd.push(h('span', { class: 'ico', style: `background:${gc(r.label)};margin:0`, title: 'Label colour' }));
+        if (!r.hide && r.label) bd.push(h('span', { class: 'ico', style: `background:${gc(r.label)};margin:0`, title: 'Label color' }));
         if (!r.hide && r.sound) bd.push(h('span', { class: 'blu', title: 'Plays a sound' }, '♪'));
       }
       const ch = h('input', { type: 'checkbox', class: 'tp-cb', checked: r.on, title: 'Enabled' }); ch.onchange = () => { r.on = ch.checked; saved(); };
@@ -1255,24 +1255,24 @@ function ruleEditor() {
   const ed = LF.ed, r = ed.r, vis = { v: r.hide ? 'Hide' : 'Show' };
   const hideBlock = dyn(() => h('div', { class: r.hide ? 'dis' : '', style: 'display:grid;gap:6px' },
     chk('Pick up automatically', r, 'pick'),
-    row(sel(r, 'label', [['', 'As in the game'], ...LET.map(l => [l, l])], () => hideBlock.r(), 'width:12em'), h('span', {}, 'Label colour'), r.label ? h('span', { class: 'ico', style: `background:${gc(r.label)};margin:0` }) : null),
-    muted("Colour of the item name on the ground. The game's own colours in the name are replaced; 'As in the game' leaves the name alone."),
+    row(sel(r, 'label', [['', 'As in the game'], ...LET.map(l => [l, l])], () => hideBlock.r(), 'width:12em'), h('span', {}, 'Label color'), r.label ? h('span', { class: 'ico', style: `background:${gc(r.label)};margin:0` }) : null),
+    muted("Color of the item name on the ground. The game's own colors in the name are replaced; 'As in the game' leaves the name alone."),
     row(sel(r, 'sound', [['', '(none)'], ...SOUNDS.map(s => [s, s])], () => hideBlock.r(), 'width:12em'), h('span', {}, 'Sound'), btn('Play', () => {}, !r.sound)),
-    muted("Plays once when the item first appears on the ground. Put .wav files (16-bit PCM) into the 'sounds' folder of the mod. Hide rules ignore the label colour and the sound.")));
+    muted("Plays once when the item first appears on the ground. Put .wav files (16-bit PCM) into the 'sounds' folder of the mod. Hide rules ignore the label color and the sound.")));
   const err = dyn(() => ed.err ? h('div', { class: 'red wr' }, ed.err) : null);
   const conds = dyn(() => h('div', { style: 'display:grid;gap:4px' }, !r.conds.length ? muted('Show all items') : null, r.conds.map((c, i) => condRow(c, i, r, () => conds.r())),
     row(btn('Add condition', () => { const used = r.conds.map(c => c.t); const t = CTYPES.find(x => !used.includes(x[0])); r.conds.push(newCond(t[0], r.hide)); conds.r(); },
       r.conds.length >= 16 || CTYPES.every(x => r.conds.some(c => c.t === x[0]))))));
   const nm = h('input', { type: 'text', maxlength: 60, placeholder: plain(r), value: r.name, style: 'width:24em;max-width:100%' }); nm.oninput = () => { r.name = nm.value; };
   return h('div', { class: 'lt-dlg', style: 'gap:6px' }, h('div', {}, 'Edit rule'), row(nm, h('span', {}, 'Name (optional)')),
-    combo('Visibility', vis, 'v', ['Show', 'Hide'], v => { r.hide = v === 'Hide'; r.conds.forEach(c => { if (c.t === 'armour' && c.cmp !== 'none' && !c._u) c.cmp = r.hide ? 'lower' : 'notlower'; }); hideBlock.r(); }, 10),
+    combo('Visibility', vis, 'v', ['Show', 'Hide'], v => { r.hide = v === 'Hide'; r.conds.forEach(c => { if (c.t === 'armor' && c.cmp !== 'none' && !c._u) c.cmp = r.hide ? 'lower' : 'notlower'; }); hideBlock.r(); }, 10),
     hideBlock, h('div', { class: 'sep' }), h('div', {}, 'Conditions'), muted('All conditions must match; a rule without conditions matches every item'), conds, h('div', { class: 'sep' }), err,
     row(btn('OK', () => {
       for (const c of r.conds) {
         const lo = +c.min, hi = +c.max, has = c.min !== '' && c.max !== '';
         if ((c.t === 'level' || c.t === 'clevel') && has && lo > hi) { ed.err = 'Minimum level is greater than maximum'; break; }
-        if (c.t === 'armour' && c.min === '' && c.max === '' && c.cmp === 'none') { ed.err = 'Set a minimum, a maximum or the worn-armour comparison'; break; }
-        if (c.t === 'armour' && has && lo > hi) { ed.err = 'Minimum armour is greater than maximum'; break; }
+        if (c.t === 'armor' && c.min === '' && c.max === '' && c.cmp === 'none') { ed.err = 'Set a minimum, a maximum or the worn-armor comparison'; break; }
+        if (c.t === 'armor' && has && lo > hi) { ed.err = 'Minimum armor is greater than maximum'; break; }
         if (c.t === 'stat' && !c.sel.length) { ed.err = 'Choose at least one stat'; break; }
         ed.err = '';
       }
@@ -1282,7 +1282,7 @@ function ruleEditor() {
 }
 function newCond(t, hide) {
   return { rarity: { t, v: [] }, itemtype: { t, v: [] }, level: { t, min: '', max: '' }, clevel: { t, min: '', max: '' }, text: { t, v: '' }, affix: { t, sel: [], free: '' }, mast: { t },
-    set: { t, v: 'have' }, bp: { t, v: 'any' }, lore: { t, v: 'any' }, armour: { t, min: '', max: '', cmp: hide ? 'lower' : 'notlower' }, stat: { t, mode: 'any', min: '', sel: [] }, res: { t, n: 1, min: '' } }[t];
+    set: { t, v: 'have' }, bp: { t, v: 'any' }, lore: { t, v: 'any' }, armor: { t, min: '', max: '', cmp: hide ? 'lower' : 'notlower' }, stat: { t, mode: 'any', min: '', sel: [] }, res: { t, n: 1, min: '' } }[t];
 }
 function condRow(c, i, r, redraw) {
   const used = r.conds.map(x => x.t);
@@ -1302,7 +1302,7 @@ function condRow(c, i, r, redraw) {
   else if (c.t === 'affix') n(btn(c.sel.length ? c.sel.slice(0, 3).join(', ') + (c.sel.length > 3 ? ` +${c.sel.length - 3}` : '') : c.free ? `"${c.free}"` : '(any affix)', () => openM({ k: 'affix', c }), false), '');
   else if (c.t === 'mast') n(muted("Items that give bonuses to the character's masteries"));
   else if (c.t === 'set' || c.t === 'bp' || c.t === 'lore') n(sel(c, 'v', CMODE[c.t], null, 'width:12em'));
-  else if (c.t === 'armour') n(row('from', numIn(c, 'min', 'Min', 5, null, 99999), 'to', numIn(c, 'max', 'Max', 5, null, 99999)), sel(c, 'cmp', ARMC, () => { c._u = 1; }, 'width:100%'));
+  else if (c.t === 'armor') n(row('from', numIn(c, 'min', 'Min', 5, null, 99999), 'to', numIn(c, 'max', 'Max', 5, null, 99999)), sel(c, 'cmp', ARMC, () => { c._u = 1; }, 'width:100%'));
   else if (c.t === 'stat') n(btn(c.sel.length ? (c.mode === 'all' && c.sel.length > 1 ? 'all of: ' : '') + c.sel.slice(0, 3).join(', ') + (c.sel.length > 3 ? ` +${c.sel.length - 3}` : '') + (c.min ? ` >= ${c.min}` : '') : '(choose stats)', () => openM({ k: 'stat', c })));
   else if (c.t === 'res') {
     const ni = h('input', { type: 'number', min: 1, max: 10, value: c.n, style: 'width:4.5em' }); ni.oninput = () => { c.n = Math.max(1, Math.min(10, +ni.value || 1)); };
@@ -1381,7 +1381,7 @@ function buildLoot() {
     h('div', { style: 'margin-top:12px;max-width:760px' }, cellOf('F8 > LootFilter tab', LFW)));
 }
 /* ====================== Prism ====================== */
-const PR = { mode: 'name', resTint: true, dotTint: true, roll: true, bad: 'R', mid: 'Y', good: 'G', range: '=', kinds: {}, names: {}, colourNames: true, mastery: true, setOn: false, setL: 'G', tableMissing: false };
+const PR = { mode: 'name', resTint: true, dotTint: true, roll: true, bad: 'R', mid: 'Y', good: 'G', range: '=', kinds: {}, names: {}, colorNames: true, mastery: true, setOn: false, setL: 'G', tableMissing: false };
 const PKINDS = [['Physical', 'K', '+35% Physical Damage'], ['Pierce', 'R', '+20% Pierce Damage'], ['Bleeding', 'R', '8 Bleeding Damage over 3 Seconds'], ['Fire', 'O', '+40% Fire Damage'],
   ['Cold', 'C', '+25% Cold Damage'], ['Lightning', 'Z', '+30% Lightning Damage'], ['Elemental', 'Y', '+22% Elemental Damage'], ['Poison & Acid', 'L', '12 Poison & Acid Damage over 4 Seconds'],
   ['Vitality', 'M', '+14% Vitality Damage'], ['Aether', 'A', '+20 Aether Damage'], ['Chaos', 'P', '+45 Chaos Damage'], ['Attributes (Physique, Cunning, Spirit)', 'F', '+25 Physique'],
@@ -1416,21 +1416,21 @@ function prStats() {
   const d = dyn(() => {
     const re = () => d.r();
     const lab = (t, p) => h('div', { style: 'display:grid;grid-template-columns:12em auto;gap:8px;align-items:center' }, h('span', {}, t), p);
-    const off = { off: 'off', offBtn: 'Off (do not recolour)' };
+    const off = { off: 'off', offBtn: 'Off (do not recolor)' };
     const rows = PKINDS.map(([n, , ex]) => {
       const l = PR.kinds[n], [num, rest] = split(ex), c = l ? gc(l) : '#e8e8e8';
       return h('tr', {}, h('td', {}, n), h('td', {}, lpick(PR.kinds, n, off, re)),
         h('td', {}, h('span', { style: 'color:' + (PR.mode === 'both' && l ? c : '#e8e8e8') }, num), h('span', { style: 'color:' + c }, rest)));
     });
     return h('div', { style: 'display:grid;gap:6px' },
-      row(h('span', {}, 'Colour:'), h('label', { class: 'row', style: 'gap:4px' }, h('input', { type: 'radio', name: 'prm', checked: PR.mode === 'name', onchange: () => { PR.mode = 'name'; re(); } }), 'Stat name only'),
+      row(h('span', {}, 'Color:'), h('label', { class: 'row', style: 'gap:4px' }, h('input', { type: 'radio', name: 'prm', checked: PR.mode === 'name', onchange: () => { PR.mode = 'name'; re(); } }), 'Stat name only'),
         h('label', { class: 'row', style: 'gap:4px' }, h('input', { type: 'radio', name: 'prm', checked: PR.mode === 'both', onchange: () => { PR.mode = 'both'; re(); } }), 'Name and number')),
-      chk('Resistances take the colour of their damage type', PR, 'resTint'), chk('Damage over time uses the colour of its damage type', PR, 'dotTint'),
-      sepT('Roll quality'), chk('Colour the rolled number by roll quality', PR, 'roll'),
+      chk('Resistances take the color of their damage type', PR, 'resTint'), chk('Damage over time uses the color of its damage type', PR, 'dotTint'),
+      sepT('Roll quality'), chk('Color the rolled number by roll quality', PR, 'roll'),
       muted("Works in the 'Stat name only' mode and needs the game option 'Detailed Item Tooltips' or the Ctrl key held while hovering an item."),
       lab('Bad', lpick(PR, 'bad', off)), lab('Middle', lpick(PR, 'mid', off)), lab('Good', lpick(PR, 'good', off)),
-      lab('Range in brackets', lpick(PR, 'range', { off: 'off', offBtn: 'Off (do not recolour)', same: true })),
-      sepT('Stat kind / colour'), h('table', {}, h('tbody', {}, rows)),
+      lab('Range in brackets', lpick(PR, 'range', { off: 'off', offBtn: 'Off (do not recolor)', same: true })),
+      sepT('Stat kind / color'), h('table', {}, h('tbody', {}, rows)),
       row(btn('Reset to defaults', () => { PKINDS.forEach(([n, l]) => PR.kinds[n] = l); Object.assign(PR, { mode: 'name', resTint: true, dotTint: true, roll: true, bad: 'R', mid: 'Y', good: 'G', range: '=' }); re(); })));
   });
   return d;
@@ -1439,12 +1439,12 @@ function prNames() {
   const d = dyn(() => {
     const re = () => d.r(), as = { off: 'as in the game', offBtn: 'As in the game' };
     const rows = PNAMES.map(([n]) => h('tr', {}, h('td', {}, n), h('td', {}, lpick(PR.names, n, as, re)), h('td', { style: 'color:' + (PR.names[n] ? gc(PR.names[n]) : '#e8e8e8') }, 'Item Name')));
-    return h('div', { style: 'display:grid;gap:6px' }, chk('Colour item names', PR, 'colourNames', re),
-      muted('Colours every part of the item name by its own rarity: prefix and suffix by the affix, the base name by the base item, the quality word (Exalted, ...) by its own colour. "As in the game" leaves a part alone, unless an earlier part of the name is coloured: then that part gets its default colour so it does not inherit.'),
+    return h('div', { style: 'display:grid;gap:6px' }, chk('Color item names', PR, 'colorNames', re),
+      muted('Colors every part of the item name by its own rarity: prefix and suffix by the affix, the base name by the base item, the quality word (Exalted, ...) by its own color. "As in the game" leaves a part alone, unless an earlier part of the name is colored: then that part gets its default color so it does not inherit.'),
       chk('Add the mastery name to skill names in item tooltips', PR, 'mastery'), muted('Example: "+3 to Brimstone (Demolitionist)".'),
-      h('div', { class: PR.colourNames ? '' : 'dis', style: 'display:grid;gap:6px' }, sepT('Name part / colour'), h('table', {}, h('tbody', {}, rows)), sepT('Set items'),
-        chk('Set items use their own colour (base name only)', PR, 'setOn', re), h('div', { class: PR.setOn ? '' : 'dis' }, lpick(PR, 'setL', { off: 'off' }, re))),
-      row(btn('Reset to defaults', () => { PNAMES.forEach(([n, l]) => PR.names[n] = l); Object.assign(PR, { colourNames: true, mastery: true, setOn: false, setL: 'G' }); re(); })));
+      h('div', { class: PR.colorNames ? '' : 'dis', style: 'display:grid;gap:6px' }, sepT('Name part / color'), h('table', {}, h('tbody', {}, rows)), sepT('Set items'),
+        chk('Set items use their own color (base name only)', PR, 'setOn', re), h('div', { class: PR.setOn ? '' : 'dis' }, lpick(PR, 'setL', { off: 'off' }, re))),
+      row(btn('Reset to defaults', () => { PNAMES.forEach(([n, l]) => PR.names[n] = l); Object.assign(PR, { colorNames: true, mastery: true, setOn: false, setL: 'G' }); re(); })));
   });
   return d;
 }
@@ -1462,16 +1462,16 @@ function prPalette() {
       return h('div', { class: 'row', style: 'gap:8px;flex-wrap:nowrap' }, h('span', { style: 'display:inline-block;width:2em' }, sw), col, ns, rs);
     });
     return h('div', { style: 'display:grid;gap:6px' },
-      PR.tableMissing ? h('div', { class: 'wr' }, "The game's colour table was not found; the palette is unavailable.") : null,
-      h('div', { class: (dis ? 'dis' : '') + ' wr', style: 'display:grid;gap:6px' }, h('div', {}, 'The game has 22 text colours. Changing a colour here changes it everywhere it is used, including the game\'s own texts.'),
-        chk('Use my colours', PRP, 'use', refreshAll), ...rows));
+      PR.tableMissing ? h('div', { class: 'wr' }, "The game's color table was not found; the palette is unavailable.") : null,
+      h('div', { class: (dis ? 'dis' : '') + ' wr', style: 'display:grid;gap:6px' }, h('div', {}, 'The game has 22 text colors. Changing a color here changes it everywhere it is used, including the game\'s own texts.'),
+        chk('Use my colors', PRP, 'use', refreshAll), ...rows));
   });
   return d;
 }
 function buildPrism() {
-  const bar = demoBar(h('label', {}, h('input', { type: 'checkbox', onchange: e => { PR.tableMissing = e.target.checked; PRS.draw(); } }), " Game colour table not found"));
+  const bar = demoBar(h('label', {}, h('input', { type: 'checkbox', onchange: e => { PR.tableMissing = e.target.checked; PRS.draw(); } }), " Game color table not found"));
   PRS = tabbed('pr', [['Stats', prStats], ['Item names', prNames], ['Palette', prPalette]]);
-  $('page-prism').append(h('p', { class: 'note' }, 'Prism recolours the game\'s own text and has no window of its own: this is its settings tab (Stats, Item names, Palette). Click a swatch to open the 22-colour letter picker.'), bar,
+  $('page-prism').append(h('p', { class: 'note' }, 'Prism recolors the game\'s own text and has no window of its own: this is its settings tab (Stats, Item names, Palette). Click a swatch to open the 22-color letter picker.'), bar,
     h('div', { style: 'margin-top:12px;max-width:820px' }, cellOf('F8 > Prism tab', hostWin('Prism', PRS))));
 }
 let PRS = null;
@@ -1487,19 +1487,19 @@ DOCS['host:Mods'] = [
     'Use it to pick the language, font, size and theme of all windows, to check for updates, and to switch mods on or off.'], [
     ['Toggle key', 'The key that opens and closes this window. It is F8 by default; to change it, edit toggle_key in GrimSwissKnife.ini while the game is closed.'],
     ['Language', 'Language of all pack texts. English and Russian come with the pack. Texts missing in a language are shown in English. To add your own language, copy lang\\en.txt (in the host folder) to a new file such as de.txt, set the _name line to the language name, translate the text after each "=", then press Rescan. Name your file differently from en and ru: those two are replaced by updates.'],
-    ['Font', 'Font of all windows. Fira Code is the default; Inter, JetBrains Mono, IBM Plex Sans and PT Sans are included, and "(built-in)" is a small fallback font. Fonts without Cyrillic letters are marked "(no Cyrillic)". A damaged font file is greyed out; hover it to see why. If the chosen font file is missing, the built-in font is used and the list says so. You can add your own .ttf or .otf files: put them into x64\\plugins\\GrimSwissKnife\\fonts\\, press Rescan, then pick the file here.'],
+    ['Font', 'Font of all windows. Fira Code is the default; Inter, JetBrains Mono, IBM Plex Sans and PT Sans are included, and "(built-in)" is a small fallback font. Fonts without Cyrillic letters are marked "(no Cyrillic)". A damaged font file is grayed out; hover it to see why. If the chosen font file is missing, the built-in font is used and the list says so. You can add your own .ttf or .otf files: put them into x64\\plugins\\GrimSwissKnife\\fonts\\, press Rescan, then pick the file here.'],
     ['Rescan', 'Reads the fonts and lang folders again, so new font and language files appear in the lists.'],
     ['Font size', 'Text size of the pack windows, 8 to 32 (default 13). Some mods also have their own font size slider for their overlay.'],
-    ['Theme', 'Colour scheme of the windows: Nord (default), Everforest Dark, Solarized Dark or Gruvbox Material Dark.'],
+    ['Theme', 'Color scheme of the windows: Nord (default), Everforest Dark, Solarized Dark or Gruvbox Material Dark.'],
     ['Game speed override', 'Off by default. When on, the game runs at the speed set by Scale. If the game does not allow this, the line "Game speed: not available" is shown instead.'],
-    ['Scale', 'Game speed from 0.25x to 4.00x (default 1.00x). Greyed out while the override is off.'],
+    ['Scale', 'Game speed from 0.25x to 4.00x (default 1.00x). Grayed out while the override is off.'],
     ['Log level', 'How much the pack writes to its log files: Error (default), Warning, Info or Debug. It applies at once. Debug turns on extra diagnostics in all mods. Log files are kept one per day; files older than 3 days are removed when the game starts.'],
     ['Pack version', 'The installed version of the pack.'],
     ['Check for updates at start', 'On by default. When on, the pack looks for a newer release a few seconds after the game starts.'],
-    ['Check now', 'Looks for a newer release right away. The status text next to it shows the result. The button is greyed out while a check or download is running.'],
+    ['Check now', 'Looks for a newer release right away. The status text next to it shows the result. The button is grayed out while a check or download is running.'],
     ['Update', 'Appears only when a newer version is found. It downloads and checks the update. See "Updates" below.'],
     ['Mods table: Name, Version', 'Every mod found in x64\\plugins\\GrimSwissKnife\\mods and its version. If no mods are found, the table says so.'],
-    ['Mods table: Status', 'loaded (green) = running. disabled (grey) = switched off. faulted (red) = it failed while running; hover the word for a note and see the log. incompatible (orange) = it needs a newer host version.'],
+    ['Mods table: Status', 'loaded (green) = running. disabled (gray) = switched off. faulted (red) = it failed while running; hover the word for a note and see the log. incompatible (orange) = it needs a newer host version.'],
     ['Mods table: Enabled', 'Whether the mod is loaded when the game starts. Changes apply only after you restart the game; the message "Restart the game to apply Enabled changes." reminds you.'],
     ['Mods table: Visible', 'Hides or shows the mod\'s windows at once, without restarting. A hidden mod is not drawn (DamageMeter also stops counting while hidden). Shown only for loaded mods.'],
   ]),
@@ -1515,21 +1515,21 @@ DOCS['host:Mods'] = [
     ['Failed: reason', 'The check or the download did not work; the reason is shown.'],
     ['Updates are not configured', 'This build has no update source, so checking is off.'],
   ]),
-  sec('Notices on the screen', ['The host shows one small notice at a time at the top centre of the screen; the next ones wait in a queue. Notices are not shown on loading screens or when there is no character.'], [
+  sec('Notices on the screen', ['The host shows one small notice at a time at the top center of the screen; the next ones wait in a queue. Notices are not shown on loading screens or when there is no character.'], [
     ['Update X is available - open the settings (F8)', 'Shown once for each new version (10 s).'],
     ['Update is ready, restart the game', 'Shown after the update is downloaded (10 s).'],
     ['Mods updated to X', 'Shown at game start after an update was applied (6 s).'],
     ['Settings moved to the new folder GrimSwissKnife', 'Shown once when settings were carried over from the old folder (8 s).'],
   ])];
 DOCS['host:Colors'] = [
-  sec('Host window: Colors tab', ['The shared colours of damage types and of the skill bars. Mods that draw bars take their colours from here, for example the resist bars in ResistsTracker and the rows of DamageMeter. Click a square to open the colour picker.'], [
-    ['Reset colors', 'Puts all colours back to their defaults.'],
-    ['Colour squares', 'One per entry, three per row: Environment, Physical / Pierce, Physical, Pierce Ratio, Pierce, Cold, Fire, Poison & Acid, Lightning, Vitality, Chaos, Aether, Mana Burn, Disruption, % Current Life, Bleeding, Life Leech, Stun / CC, and Skill bar (used for the Skills and Pets rows of DamageMeter).'],
+  sec('Host window: Colors tab', ['The shared colors of damage types and of the skill bars. Mods that draw bars take their colors from here, for example the resist bars in ResistsTracker and the rows of DamageMeter. Click a square to open the color picker.'], [
+    ['Reset colors', 'Puts all colors back to their defaults.'],
+    ['Color squares', 'One per entry, three per row: Environment, Physical / Pierce, Physical, Pierce Ratio, Pierce, Cold, Fire, Poison & Acid, Lightning, Vitality, Chaos, Aether, Mana Burn, Disruption, % Current Life, Bleeding, Life Leech, Stun / CC, and Skill bar (used for the Skills and Pets rows of DamageMeter).'],
   ])];
 
 /* ---- ResistsTracker ---- */
 const RT_READ = sec('Reading the overlay', ['The overlay is a small table on the game screen with one row per resist. It is hidden in menus and on loading screens, and for about 3 seconds after you load a zone, resurrect or teleport, while the numbers settle. With Edit mode on (F8 open) it gets a title bar and a header row and you can drag it; close the window and it locks in place and clicks pass through to the game.'], [
-  ['Resist', 'Name of the resist, with its game icon if Icons is on. A coloured bar behind the row shows how full the resist is compared with its cap (full when at cap). The bar colour comes from the host Colors tab.'],
+  ['Resist', 'Name of the resist, with its game icon if Icons is on. A colored bar behind the row shows how full the resist is compared with its cap (full when at cap). The bar color comes from the host Colors tab.'],
   ['Value', 'Your current resist, then the cap after a slash, for example 84%/84%. Each resist has its own cap; bonuses to the maximum resistance are included. The value is green at cap, red below cap, and yellow when you are at cap but a shred effect is eating your spare resist.'],
   ['Over', 'Overcap: how much you have above the cap while the current shred is active. Shown as +N% only when there is some. Its small bar fills up as the overcap reaches the "Overcap for full bar" setting.'],
   ['Shred', 'A resist reduction put on you by monsters or bosses, for example -25% (Curse of Frailty 4.2s +1): the amount, the effect name, the time left, and how many other shreds are active. Yellow normally, red if it pushed you below cap. This zone is darker.'],
@@ -1537,7 +1537,7 @@ const RT_READ = sec('Reading the overlay', ['The overlay is a small table on the
 const RT_LOGREAD = sec('Reading the Resist log window', ['A separate window that lists the latest events, newest first (it keeps the last 500). Open it with the Resist log button on the Log tab. You can move and resize it; Clear empties it.'], [
   ['Time / Ago', 'The local time of the event and how long ago it happened.'],
   ['Event', 'What happened: debuff applied or expired, buff applied or expired, resist back at cap or below cap, or Died. Each line shows the resist values at that moment.'],
-  ['Row colours', 'Yellow for a debuff applied (red if it dropped you below cap), grey for a debuff that expired, green for buffs and for being back at cap, red for below cap. A death row also gets a dark red background.'],
+  ['Row colors', 'Yellow for a debuff applied (red if it dropped you below cap), gray for a debuff that expired, green for buffs and for being back at cap, red for below cap. A death row also gets a dark red background.'],
 ]);
 DOCS['rt:General'] = [
   sec('ResistsTracker: General', ['Shows your ten resists on the game screen: value and cap, overcap, and the shred put on you by monsters. Use it to see at a glance whether you are capped and what is lowering your resists.',
@@ -1545,7 +1545,7 @@ DOCS['rt:General'] = [
     ['Status line (top)', 'Appears only when needed: "Resist reading disabled (see log)" means reading your resists failed; "Waiting for character..." means there is no character yet; "Shred tracking disabled (see log)" means shred could not be tracked.'],
     ['Font size (px)', 'Text size of the overlay, 10 to 32 (default 15).'],
     ['Background opacity', 'How solid the overlay background is, 0.00 to 1.00 (default 0.85).'],
-    ['Bar opacity (%)', 'Strength of the coloured bars behind the rows, 15 to 70 (default 38).'],
+    ['Bar opacity (%)', 'Strength of the colored bars behind the rows, 15 to 70 (default 38).'],
     ['Overcap for full bar (%)', 'How much overcap fills the bar of the Over column completely, 10 to 100 (default 50).'],
     ['Icons', 'Shows the game icon of each resist before its name. On by default.'],
     ['Update interval (ms)', 'How often the numbers are refreshed, 16 to 1000 (default 100). Lower is smoother.'],
@@ -1556,13 +1556,13 @@ DOCS['rt:Resists'] = [
     ['Show resists', 'One checkbox per resist, all on by default: Fire, Cold, Lightning, Poison & Acid, Pierce, Bleeding, Vitality, Aether, Chaos, Physical.'],
   ]), RT_READ];
 DOCS['rt:Colors'] = [
-  sec('ResistsTracker: Colors', ['Colours of the text in the overlay. Click a square to change a colour. The bar colour of each resist is not set here; it comes from the host Colors tab.'], [
-    ['At cap', 'Value colour when you are at cap (green).'],
-    ['Below cap', 'Value colour when you are below cap (red).'],
-    ['Cap (/80%)', 'Colour of the cap text after the value (grey).'],
-    ['Resist name', 'Colour of the resist names.'],
-    ['Warning', 'Colour for a shred that eats your overcap, and for debuff lines in the log (yellow).'],
-    ['Reset colors', 'Puts these colours back to their defaults.'],
+  sec('ResistsTracker: Colors', ['Colors of the text in the overlay. Click a square to change a color. The bar color of each resist is not set here; it comes from the host Colors tab.'], [
+    ['At cap', 'Value color when you are at cap (green).'],
+    ['Below cap', 'Value color when you are below cap (red).'],
+    ['Cap (/80%)', 'Color of the cap text after the value (gray).'],
+    ['Resist name', 'Color of the resist names.'],
+    ['Warning', 'Color for a shred that eats your overcap, and for debuff lines in the log (yellow).'],
+    ['Reset colors', 'Puts these colors back to their defaults.'],
   ]), RT_READ];
 DOCS['rt:Sounds'] = [
   sec('ResistsTracker: Sounds', ['Two warning sounds. Volumes go up to 200%. No sounds play for about 3 seconds after you load a zone, resurrect or teleport.'], [
@@ -1587,7 +1587,7 @@ const DM_READ = sec('Reading the meter window', ['The meter shows damage dealt b
   ['Total', 'All damage of that row.'],
   ['Best', 'The biggest single hit of that row.'],
   ['%', 'Share of the row in all damage.'],
-  ['Bars', 'A coloured bar behind each row; the colour comes from the host Colors tab (skills and pets use the skill colour). Damage over time rows are drawn with diagonal stripes. Pet shares are shown in grey, for example 12.3k (4.1k).'],
+  ['Bars', 'A colored bar behind each row; the color comes from the host Colors tab (skills and pets use the skill color). Damage over time rows are drawn with diagonal stripes. Pet shares are shown in gray, for example 12.3k (4.1k).'],
   ['Numbers', 'Below 10 000 shown in full; 12.3k, 1.20M and 1.20B for bigger values.'],
 ]);
 DOCS['dm'] = [
@@ -1599,16 +1599,16 @@ DOCS['dm'] = [
     ['Reset position', 'Puts the meter window back to its default place and size.'],
     ['Font size (px)', 'Text size of the meter, 10 to 32 (default 16).'],
     ['Background opacity', 'How solid the background is, 0.00 to 1.00 (default 0.85).'],
-    ['Bar mode', 'Whole row (default): the bar fills the row. % cell only: the bar is drawn only in the % column. Greyed out when the % column is off.'],
+    ['Bar mode', 'Whole row (default): the bar fills the row. % cell only: the bar is drawn only in the % column. Grayed out when the % column is off.'],
     ['Bar scale', 'Leader = 100% (default): the biggest row has a full bar. Share of total: bar length is the real share of all damage.'],
     ['Bar opacity (%)', 'Strength of the bars, 15 to 70 (default 38).'],
     ['Show when no damage', 'On by default. When off, the locked meter hides itself until there is some damage.'],
     ['Columns: DPS, Peak, Total, Best, %', 'Choose which number columns are shown (all on by default). The name column is always shown.'],
-    ['Count damage after mitigation', 'On by default. Counts the damage that was really dealt after the target\'s defences.'],
+    ['Count damage after mitigation', 'On by default. Counts the damage that was really dealt after the target\'s defenses.'],
     ['Icons', 'Shows an icon before each row name. On by default.'],
     ['Next tab key', 'The key that switches Types, Skills, Pets, Taken (F7 by default). Set key waits for the key you press (Esc cancels); Off disables it.'],
   ]), DM_READ];
-DOCS['dm:Types'] = [sec('Meter tab: Types', ['Damage you and your pets dealt, split by damage type (Physical, Fire, Cold, Bleeding and so on). Rows are sorted by share. Damage over time rows (such as Burn or Poison) and retaliation rows are listed separately. The summary line shows Total (with the pets part in grey), DPS and the average hit.'])];
+DOCS['dm:Types'] = [sec('Meter tab: Types', ['Damage you and your pets dealt, split by damage type (Physical, Fire, Cold, Bleeding and so on). Rows are sorted by share. Damage over time rows (such as Burn or Poison) and retaliation rows are listed separately. The summary line shows Total (with the pets part in gray), DPS and the average hit.'])];
 DOCS['dm:Skills'] = [sec('Meter tab: Skills', ['Damage by skill, sorted by total, with the skill icon. Pet skills carry the pet name. Damage without a known skill is shown as "(no skill)" or "(unknown skill)"; damage over time as "DoT: type"; retaliation as "Retaliation: type". The summary line shows Total, DPS and the average hit.'])];
 DOCS['dm:Pets'] = [sec('Meter tab: Pets', ['Damage dealt by your pets, one row per pet (marked melee or ranged), each followed by its skills; sorted by total. The summary line shows the pets total with its share of all damage, DPS and the average hit.'])];
 DOCS['dm:Taken'] = [sec('Meter tab: Taken', ['Damage you receive, split by damage type and sorted by share. DPS here means damage per second coming in. The summary line shows Taken, DPS and the average hit.'])];
@@ -1621,7 +1621,7 @@ DOCS['tp'] = [
     ['Double click to teleport', 'On by default. A double click on a point teleports to it. Otherwise use the Teleport button or Enter.'],
     ['Close window after teleport', 'On by default. Closes the window after a jump.'],
     ['Confirm before delete', 'On by default. Delete asks "Delete name?" with Yes and No first.'],
-    ['Open window key', 'Key that opens the window (F6 by default). Set key waits for the key you press (Esc cancels); Off disables the key. F8 and Enter are not accepted.'],
+    ['Open window', 'Key that opens the window (F6 by default). Set key waits for the key you press (Esc cancels); Off disables the key. F8 and Enter are not accepted.'],
     ['Window opacity', 'Background of the Teleport window, 0.30 to 1.00 (default 0.92).'],
     ['Import from Grim Internals / DPYes', 'Reads the file GrimInternals_TeleportList.txt from the game folder and adds its points. Points you already have are skipped, and the file is never changed.'],
   ]),
@@ -1638,11 +1638,11 @@ DOCS['tp'] = [
 
 /* ---- BuffTracker ---- */
 const BT_READ = sec('Reading the windows', ['Four narrow windows sit under the game interface: Buffs, Debuffs, Auras and Cooldowns. A window with nothing to show draws nothing. While the settings window is open, every window gets a title and an outline and can be dragged; hover a row to see a tooltip with the source and the effect\'s stat lines.'], [
-  ['Row', 'Icon (or a letter on a coloured square when there is no icon), the effect name, x2 and so on when identical effects are merged, a small source tag, and the time left on the right. Permanent effects show no timer.'],
-  ['Bar behind the row', 'Shrinks as time runs out. Blue for buffs, red for debuffs, grey for auras and cooldowns.'],
-  ['Coloured stripe and tag', 'Show where the effect comes from: skill, devotion (devo.), item, summon (summ.), pet or enemy. Colours are set on the Colors and tags tab.'],
+  ['Row', 'Icon (or a letter on a colored square when there is no icon), the effect name, x2 and so on when identical effects are merged, a small source tag, and the time left on the right. Permanent effects show no timer.'],
+  ['Bar behind the row', 'Shrinks as time runs out. Blue for buffs, red for debuffs, gray for auras and cooldowns.'],
+  ['Colored stripe and tag', 'Show where the effect comes from: skill, devotion (devo.), item, summon (summ.), pet or enemy. Colors are set on the Colors and tags tab.'],
   ['Ended rows', 'An effect that just ended stays dimmed with 0 for a few seconds (see Keep ended rows).'],
-  ['missing', 'A grey row for a buff or pet you asked to be reminded about while it is not active; it blinks right after it drops (see Remind when missing).'],
+  ['missing', 'A gray row for a buff or pet you asked to be reminded about while it is not active; it blinks right after it drops (see Remind when missing).'],
   ['+N more', 'Shown when more rows are active than the row limit allows.'],
 ]);
 const BT_CTRL = sec('Reading the control alert', ['A big plate that appears when your character is stunned, frozen, knocked down, asleep, trapped or immobilized. If several apply, the most important of the enabled kinds is shown, in the order listed. For Trapped it can show the time left. A sound plays when the control starts. With the settings window open, a dimmed sample plate is shown and can be dragged.']);
@@ -1651,7 +1651,7 @@ DOCS['bt:Windows'] = [
     ['Show', 'Shows or hides that window (per window).'],
     ['Title', 'Shows the window title and the number of rows.'],
     ['Direction', 'Grow down (default) or Grow up.'],
-    ['Name color', 'Colour of the effect names in that window.'],
+    ['Name color', 'Color of the effect names in that window.'],
     ['Row limit (0 = no limit)', 'How many rows a window may show, 0 to 20 (default 10). Extra rows are summed up as "+N more".'],
     ['Scale (%)', 'Size of all four windows, 50 to 200 (default 100).'],
     ['Background opacity (%)', 'Opacity of the row backgrounds, 0 to 100 (default 100).'],
@@ -1669,7 +1669,7 @@ DOCS['bt:Hidden effects'] = [
     ['Clear all', 'Un-hides everything in this list (the reminder list is not touched).'],
   ]), BT_READ];
 DOCS['bt:Remind when missing'] = [
-  sec('BuffTracker: Remind when missing', ['Pick the buffs and pets that you always want active. While one is not active, it stays in its window as a grey "missing" row, and blinks when it has just dropped. This works for your own buffs, auras and pets or summons.'], [
+  sec('BuffTracker: Remind when missing', ['Pick the buffs and pets that you always want active. While one is not active, it stays in its window as a gray "missing" row, and blinks when it has just dropped. This works for your own buffs, auras and pets or summons.'], [
     ['Blink when it goes missing, s', 'How long the row blinks after the effect drops, 0 to 10 (default 3). 0 turns blinking off.'],
     ['Search', 'Filters the list by name.'],
     ['List', 'Same layout as in Hidden effects, but only effects that can be reminded about. Tick the box (or click the name) to add one.'],
@@ -1677,12 +1677,12 @@ DOCS['bt:Remind when missing'] = [
     ['Clear all', 'Empties the reminder list.'],
   ]), BT_READ];
 DOCS['bt:Colors and tags'] = [
-  sec('BuffTracker: Colors and tags', ['Controls the small source tag shown on every row and in the lists (skill, devo., item, summ., pet, enemy), and its colours.'], [
+  sec('BuffTracker: Colors and tags', ['Controls the small source tag shown on every row and in the lists (skill, devo., item, summ., pet, enemy), and its colors.'], [
     ['Frame', 'Draws an outline around the tag (off by default).'],
-    ['Background', 'Fills the tag with its colour (on by default).'],
+    ['Background', 'Fills the tag with its color (on by default).'],
     ['Text', 'Writes the source word in the tag (on by default). If all three are off, no tag is shown.'],
-    ['Table: Source, Frame, Background, Text', 'One row per source (Own skills, Devotions, Items, Summons, Pets & allies, Enemies) with a colour square for each part.'],
-    ['Reset colors', 'Puts the tag colours back to their defaults.'],
+    ['Table: Source, Frame, Background, Text', 'One row per source (Own skills, Devotions, Items, Summons, Pets & allies, Enemies) with a color square for each part.'],
+    ['Reset colors', 'Puts the tag colors back to their defaults.'],
   ]), BT_READ];
 DOCS['bt:Control alert'] = [
   sec('BuffTracker: Control alert', ['Settings of the big warning plate for stun, freeze and similar control effects, with a sound.'], [
@@ -1693,19 +1693,19 @@ DOCS['bt:Control alert'] = [
     ['Window title', 'Shows the title "Control alert" above the plate (off by default).'],
     ['Size', 'Size of the plate, 100 to 400% (default 220%).'],
     ['Opacity', '20 to 100% (default 100%).'],
-    ['Table: Kind, Show, Preview, Frame, Background, Text', 'One row per kind: Stunned, Frozen, Knocked down, Asleep, Trapped, Immobilized. Show turns that kind on or off (Immobilized is off by default); Preview shows how the plate will look; the three squares set its colours.'],
+    ['Table: Kind, Show, Preview, Frame, Background, Text', 'One row per kind: Stunned, Frozen, Knocked down, Asleep, Trapped, Immobilized. Show turns that kind on or off (Immobilized is off by default); Preview shows how the plate will look; the three squares set its colors.'],
     ['Play sound', 'Plays a sound when a control starts (on by default).'],
     ['Sound file', 'Which sound to play. The list shows the .wav files from x64\\plugins\\GrimSwissKnife\\mods\\BuffTracker\\sounds; put your own 16-bit WAV files there.'],
     ['Volume', '0 to 200% (default 100%).'],
     ['Pause between sounds, s', 'Minimum time between two sounds, 0 to 10 (default 1.0).'],
     ['Test', 'Shows a sample plate for 2 seconds and plays the sound.'],
-    ['Reset colors', 'Puts the plate colours back to their defaults.'],
+    ['Reset colors', 'Puts the plate colors back to their defaults.'],
   ]), BT_CTRL];
 DOCS['bt:Journal'] = [
   sec('BuffTracker: Journal', ['What appeared on your character and when it ended: buffs, debuffs, auras, cooldowns and control. Hover a name to see what the effect does. It keeps the latest 500 events in memory (they are not saved to a file) and is cleared when you return to the menu.'], [
     ['Buffs, Debuffs, Auras, Cooldowns, Control', 'Choose which kinds of events are listed (all on by default).'],
     ['Search', 'Filters the list by name.'],
-    ['List columns', 'Local time; event (+ kind in green when it appeared, a minus in grey when it ended, "control" in red for control effects); icon, name and source tag; "lasted x.xs" on end events. Newest first.'],
+    ['List columns', 'Local time; event (+ kind in green when it appeared, a minus in gray when it ended, "control" in red for control effects); icon, name and source tag; "lasted x.xs" on end events. Newest first.'],
     ['events: n', 'Number of events in the list.'],
     ['Pause journal', 'Stops recording new events while ticked.'],
     ['Clear journal', 'Empties the list.'],
@@ -1724,15 +1724,15 @@ DOCS['lf:Filter'] = [
     ['Delete filter', 'Deletes the filter file after asking. The last filter cannot be deleted.'],
     ['Remove broken rules', 'Appears only if some rules in the file could not be read; editing is locked until you remove them.'],
     ['Rules / Add rule N/200', 'Opens the rule editor for a new rule. A filter holds up to 200 rules.'],
-    ['Rule list', 'One row per rule: a checkbox to switch it on or off, its number, a summary (or its name), a green Show or red Hide badge, "pickup" if it picks up, a colour square if it sets a label colour, a note sign if it plays a sound. Buttons: Edit, Up, Down, Copy, Del (Del is immediate). Changes in the list are saved at once.'],
+    ['Rule list', 'One row per rule: a checkbox to switch it on or off, its number, a summary (or its name), a green Show or red Hide badge, "pickup" if it picks up, a color square if it sets a label color, a note sign if it plays a sound. Buttons: Edit, Up, Down, Copy, Del (Del is immediate). Changes in the list are saved at once.'],
     ['Status line', 'Confirms saving or explains a problem, for example "Not saved" if the file could not be written.'],
     ['Rule sound volume', 'Volume of rule sounds, 0 to 100% (default 70%).'],
   ]),
   sec('The rule editor', ['Opens with Add rule or Edit. A rule says what to do with items that match all of its conditions.'], [
     ['Name (optional)', 'Your own name for the rule. If empty, a summary is made from the conditions.'],
-    ['Visibility', 'Show (default) or Hide. Hide rules ignore the label colour, the sound and pick-up.'],
+    ['Visibility', 'Show (default) or Hide. Hide rules ignore the label color, the sound and pick-up.'],
     ['Pick up automatically', 'Items matching this rule are picked up by auto loot (needs "Enable auto loot" on the Auto loot tab).'],
-    ['Label colour', 'Colour of the item name on the ground. "As in the game" leaves the name alone.'],
+    ['Label color', 'Color of the item name on the ground. "As in the game" leaves the name alone.'],
     ['Sound / Play', 'A sound played once when a matching item first appears on the ground. Play tests it.'],
     ['Conditions', 'All conditions must match. Add condition adds one, Remove deletes one.'],
   ]),
@@ -1742,12 +1742,12 @@ DOCS['lf:Filter'] = [
     ['Level requirement', 'The level needed to use the item, with a minimum and/or a maximum.'],
     ['Character level', 'Your character\'s level, with a minimum and/or a maximum.'],
     ['Text contains', 'Part of the item name or of its stat lines, in the game language. Several parts separated by commas: any of them matches.'],
-    ['Affix', 'Pick affixes (prefixes and suffixes) from a catalogue of the game\'s affixes, filtered by kind, rarity and search, or type parts of an affix name. Matches if any chosen one is on the item.'],
+    ['Affix', 'Pick affixes (prefixes and suffixes) from a catalog of the game\'s affixes, filtered by kind, rarity and search, or type parts of an affix name. Matches if any chosen one is on the item.'],
     ['For my masteries', 'Items that give bonuses to your character\'s masteries.'],
     ['Set item', 'Any, already have, or do not have yet (for set pieces).'],
     ['Blueprint', 'Any, already known, or not known yet.'],
     ['Lore note', 'Any, already have, or do not have yet.'],
-    ['Armour', 'Armour value range, and optionally a comparison with what you wear in that slot: lower than worn, or not lower than worn.'],
+    ['Armor', 'Armor value range, and optionally a comparison with what you wear in that slot: lower than worn, or not lower than worn.'],
     ['Stat', 'Pick stats from a list (resistances, damage, retaliation, attributes, health and energy, speed, armor and block, skills and more), "any of" or "all of", optionally with a minimum value for each.'],
     ['Resistance count', 'At least N different resistances on the item (1 to 10), optionally each from a minimum percent. Elemental resistance counts as three.'],
   ]), LF_FILES];
@@ -1757,34 +1757,34 @@ DOCS['lf:Auto loot'] = [
     ['Radius, m', 'How far from the character items are picked up, 2 to 30 (default 20).'],
     ['Trigger', 'When the character starts moving (default): items are picked up at the moment you start to move. Continuously: at any moment, which can interrupt what the character is doing.'],
     ['In combat', 'Do not pick up in combat (default), or Pick up always.'],
-    ['Delay after combat, s', 'How long to wait after a fight before picking up, 0 to 5 (default 2.5). Greyed out when "Pick up always" is chosen.'],
+    ['Delay after combat, s', 'How long to wait after a fight before picking up, 0 to 5 (default 2.5). Grayed out when "Pick up always" is chosen.'],
   ]), LF_FILES];
 
 /* ---- Prism ---- */
-const PR_PICK = 'Colours are chosen by letter from the game\'s own 22 text colours. Click the square to open the list of colours; hovering one shows its letter.';
+const PR_PICK = 'Colors are chosen by letter from the game\'s own 22 text colors. Click the square to open the list of colors; hovering one shows its letter.';
 DOCS['pr:Stats'] = [
-  sec('Prism: Stats', ['Colours the stat lines in item tooltips by kind of stat (damage types, health, speed, armor, control and so on), so important numbers stand out. The game\'s text is not replaced; only its colours change. ' + PR_PICK], [
-    ['Colour: Stat name only / Name and number', 'Whether only the name of the stat is coloured (default) or the number as well.'],
-    ['Resistances take the colour of their damage type', 'On by default. A fire resistance line uses the fire colour, and so on.'],
-    ['Damage over time uses the colour of its damage type', 'On by default.'],
-    ['Colour the rolled number by roll quality', 'On by default. In "Stat name only" mode, colours the rolled number as bad, middle or good. It needs the game option "Detailed Item Tooltips" or the Ctrl key held while you hover an item.'],
-    ['Bad / Middle / Good', 'Colours for a poor, average and strong roll (red, yellow and green by default).'],
-    ['Range in brackets', 'Colour of the [min-max] range the game shows; "same as the value" by default, or pick a colour, or Off.'],
-    ['Stat kind / colour', 'One row per kind of stat with its colour and a live preview: Physical, Pierce, Bleeding, Fire, Cold, Lightning, Elemental, Poison & Acid, Vitality, Aether, Chaos, Attributes, Health & Energy, Offensive / Defensive Ability, Speed, Critical damage, Skill modifiers, Pet bonuses, Retaliation, Skill parameters, Armor, Block and shield, Crowd control protection, Crowd control, All damage. "Off" leaves the line alone.'],
-    ['Reset to defaults', 'Restores the default colours of this tab.'],
+  sec('Prism: Stats', ['Colors the stat lines in item tooltips by kind of stat (damage types, health, speed, armor, control and so on), so important numbers stand out. The game\'s text is not replaced; only its colors change. ' + PR_PICK], [
+    ['Color: Stat name only / Name and number', 'Whether only the name of the stat is colored (default) or the number as well.'],
+    ['Resistances take the color of their damage type', 'On by default. A fire resistance line uses the fire color, and so on.'],
+    ['Damage over time uses the color of its damage type', 'On by default.'],
+    ['Color the rolled number by roll quality', 'On by default. In "Stat name only" mode, colors the rolled number as bad, middle or good. It needs the game option "Detailed Item Tooltips" or the Ctrl key held while you hover an item.'],
+    ['Bad / Middle / Good', 'Colors for a poor, average and strong roll (red, yellow and green by default).'],
+    ['Range in brackets', 'Color of the [min-max] range the game shows; "same as the value" by default, or pick a color, or Off.'],
+    ['Stat kind / color', 'One row per kind of stat with its color and a live preview: Physical, Pierce, Bleeding, Fire, Cold, Lightning, Elemental, Poison & Acid, Vitality, Aether, Chaos, Attributes, Health & Energy, Offensive / Defensive Ability, Speed, Critical damage, Skill modifiers, Pet bonuses, Retaliation, Skill parameters, Armor, Block and shield, Crowd control protection, Crowd control, All damage. "Off" leaves the line alone.'],
+    ['Reset to defaults', 'Restores the default colors of this tab.'],
   ])];
 DOCS['pr:Item names'] = [
-  sec('Prism: Item names', ['Colours item names by rarity, part by part: the prefix and suffix by their own rarity and the base name by the base item. ' + PR_PICK], [
-    ['Colour item names', 'Switches name colouring on or off (on by default). Everything below is greyed out while it is off.'],
+  sec('Prism: Item names', ['Colors item names by rarity, part by part: the prefix and suffix by their own rarity and the base name by the base item. ' + PR_PICK], [
+    ['Color item names', 'Switches name coloring on or off (on by default). Everything below is grayed out while it is off.'],
     ['Add the mastery name to skill names in item tooltips', 'On by default. Writes the mastery in brackets after a skill name, for example "+3 to Brimstone (Demolitionist)".'],
-    ['Name part / colour', 'One row per part with a sample: Common, Magical, Rare, Monster Infrequent, Epic, Legendary, Other, Quality word, Empowered, Mythical, Ascended / Awakened. "As in the game" leaves a part alone, unless an earlier part is coloured, in which case it gets its default colour so it does not inherit.'],
-    ['Set items use their own colour (base name only)', 'Off by default. When on, the base name of set items uses the colour picked next to it.'],
-    ['Reset to defaults', 'Restores the default colours of this tab.'],
+    ['Name part / color', 'One row per part with a sample: Common, Magical, Rare, Monster Infrequent, Epic, Legendary, Other, Quality word, Empowered, Mythical, Ascended / Awakened. "As in the game" leaves a part alone, unless an earlier part is colored, in which case it gets its default color so it does not inherit.'],
+    ['Set items use their own color (base name only)', 'Off by default. When on, the base name of set items uses the color picked next to it.'],
+    ['Reset to defaults', 'Restores the default colors of this tab.'],
   ])];
 DOCS['pr:Palette'] = [
-  sec('Prism: Palette', ['The game has 22 text colours, each with a letter. Changing a colour here changes it everywhere the game uses it, including the game\'s own texts. If the game\'s colour table cannot be found, this tab says so and is unavailable.'], [
-    ['Use my colours', 'On by default. Turn it off to use the game\'s original colours.'],
-    ['22 colour rows', 'One row per letter (B G R W Y P O S F C I A M K D T L E H Q X Z): click the square to pick a colour or type RGB values. Reset puts that one colour back (greyed out until it is changed).'],
+  sec('Prism: Palette', ['The game has 22 text colors, each with a letter. Changing a color here changes it everywhere the game uses it, including the game\'s own texts. If the game\'s color table cannot be found, this tab says so and is unavailable.'], [
+    ['Use my colors', 'On by default. Turn it off to use the game\'s original colors.'],
+    ['22 color rows', 'One row per letter (B G R W Y P O S F C I A M K D T L E H Q X Z): click the square to pick a color or type RGB values. Reset puts that one color back (grayed out until it is changed).'],
   ])];
 
 /* ---- panel ---- */

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Nothing yet.
+- **All modules**: American spelling in English texts.
 
 ## 1.0.0 - 2026-12-04
 
