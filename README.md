@@ -1,6 +1,6 @@
 # Grim Swiss Knife
 
-A pack of in-game tools for **Grim Dawn**: loot filter with auto pickup, buff and cooldown tracker, damage meter, resistance overlay, coloured item tooltips and teleport points. Everything lives in one settings window opened with **F8**, works on Windows (Steam and GOG) and on the Steam Deck, and does not modify the game's own files.
+A pack of in-game tools for **Grim Dawn**: loot filter with auto pickup, buff and cooldown tracker, damage meter, resistance overlay, colored item tooltips and teleport points. Everything lives in one settings window opened with **F8**, works on Windows (Steam and GOG) and on the Steam Deck, and does not modify the game's own files.
 
 **[Download the latest release](https://github.com/kh-marik/grim-swiss-knife/releases/latest)** · **[Watch demo](https://kh-marik.github.io/grim-swiss-knife/demo.html)** · [All releases](https://github.com/kh-marik/grim-swiss-knife/releases)
 
@@ -47,10 +47,10 @@ Every module can be switched off or hidden in the **Mods** tab. Overlay windows 
 
 ### LootFilter
 
-Named filters made of rules that are checked from top to bottom; the first rule that matches an item decides. A rule shows or hides the item, can recolour its label on the ground, play a sound and mark it for automatic pickup.
+Named filters made of rules that are checked from top to bottom; the first rule that matches an item decides. A rule shows or hides the item, can recolor its label on the ground, play a sound and mark it for automatic pickup.
 
 - Conditions: item type (the game's own type tree), rarity, level, a stat from a list with a threshold, affix, text, number of resistances, armor compared with the equipped piece, blueprint or lore note already known, set item owned or not, items for your masteries.
-- Auto loot: radius, trigger, behaviour in combat and delay after combat. Off by default.
+- Auto loot: radius, trigger, behavior in combat and delay after combat. Off by default.
 - Filters are plain text files and can be exported and shared.
 
 ![Filter rules](docs/img/lootfilter-rules.png)
@@ -76,7 +76,7 @@ Four narrow windows: debuffs, buffs, cooldowns and auras, with skill icons from 
 - Tooltip with the stat lines of an effect, journal of what was applied and when.
 - A list of effects to hide and a list of effects to remind about when they are missing.
 - A warning with a sound when the character is under crowd control.
-- Per window: direction, row limit, title, name colour; scale and opacity for all windows.
+- Per window: direction, row limit, title, name color; scale and opacity for all windows.
 
 ![BuffTracker settings](docs/img/bufftracker-settings.png)
 
@@ -108,11 +108,11 @@ Resistance overlay: current value and cap, overcap, a bar that shows how much ov
 
 ### Prism
 
-Colours the game text without replacing game files: stat lines by the kind of stat, item names by rarity, the rolled number by how good the roll is (red, yellow, green). Every colour can be changed.
+Colors the game text without replacing game files: stat lines by the kind of stat, item names by rarity, the rolled number by how good the roll is (red, yellow, green). Every color can be changed.
 
-![Prism stat colours](docs/img/prism-stats.png)
+![Prism stat colors](docs/img/prism-stats.png)
 
-*Stat colours with a live sample for each kind.*
+*Stat colors with a live sample for each kind.*
 
 ### Teleport
 
