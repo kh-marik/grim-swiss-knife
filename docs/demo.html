@@ -455,10 +455,13 @@ function hiddenNote(mod) { return h('div', { class: 'muted', style: 'padding:6px
 function modVis(mod) { return MS.vis[mod]; }
 
 /* ---------- Host: Mods tab ---------- */
-const UP = { state: 'Idle', ver: '1.0.1', done: 3.2, total: 12.4, reason: 'signature check failed', timer: null };
+const UP = { state: 'Idle', ver: '1.2.0', done: 3.2, total: 12.4, reason: 'signature check failed', timer: null };
 let UPD = null, MODT = null;
+const STABLE = ['1.2.0', '1.1.2', '1.1.1', '1.1.0'], INSTALLED = '1.1.0';
+const verList = () => STABLE.map((v, i) => [v, v + (i === 0 ? ' (latest)' : '') + (v === INSTALLED ? ' (installed)' : '')]);
 function upStatus() {
   const s = UP.state;
+  if (UP.pending) return h('span', { style: 'color:#73E673' }, `Version ${UP.pending} will be installed at the next game start`);
   switch (s) {
     case 'Idle': return h('span', { class: 'muted' }, 'Not checked yet');
     case 'NotConfigured': return h('span', { class: 'muted' }, 'Updates are not configured');
@@ -471,7 +474,7 @@ function upStatus() {
     case 'Failed': return h('span', { style: 'color:#FF6666' }, `Failed: ${UP.reason}`);
   }
 }
-function setUp(s) { clearTimeout(UP.timer); clearInterval(UP.timer); UP.state = s; UPD && UPD.r(); const d = $('up-demo'); if (d) d.value = s; }
+function setUp(s) { UP.pending = null; clearTimeout(UP.timer); clearInterval(UP.timer); UP.state = s; UPD && UPD.r(); const d = $('up-demo'); if (d) d.value = s; }
 function checkNow() { setUp('Checking'); UP.timer = setTimeout(() => setUp('UpToDate'), 1200); }
 function doUpdate() {
   UP.done = 0; setUp('Downloading');
@@ -481,10 +484,15 @@ function updSection() {
   const dis = ['Checking', 'Downloading', 'Ready', 'NotConfigured'].includes(UP.state);
   return h('div', { style: 'display:grid;gap:6px' },
     sepT('Updates'),
-    h('div', {}, 'Pack version 1.0.0'),
+    h('div', {}, 'Pack version 1.1.0'),
     chk('Check for updates at start', ST, 'autoUp'),
     row(btn('Check now', checkNow, dis), upStatus()),
-    UP.state === 'Available' ? h('div', {}, btn('Update', doUpdate)) : null);
+    UP.state === 'Available' ? h('div', {}, btn('Update', doUpdate)) : null,
+    (() => {
+      const vl = verList(); if (!vl.some(x => x[0] === ST.pick)) ST.pick = vl[0][0];
+      return h('div', { id: 'ver-row', style: 'display:grid;gap:6px' }, row(sel(ST, 'pick', vl, () => UPD.r(), 'width:12em'), btn('Install', () => { UP.pending = ST.pick; UPD.r(); }, ST.pick === INSTALLED), h('span', { class: 'muted' }, 'Install another version')),
+        muted('Older versions are kept for rolling back'));
+    })());
 }
 function modsTable() {
   if (MS.none) return muted('No mods found in x64\\plugins\\GrimSwissKnife\\mods');
@@ -1483,7 +1491,7 @@ const PAGE_NAME = { host: 'Host window (F8)', resists: 'ResistsTracker', meter: 
 
 /* ---- Host ---- */
 DOCS['host:Mods'] = [
-  sec('Host window: Mods tab', ['This is the main settings window of the pack. Press F8 in the game to open or close it. It holds the options shared by all mods, the update check and the list of mods. Every other tab belongs to one mod: click it to see that mod\'s settings.',
+  sec('Host window: Mods tab', ['This is the main settings window of the pack. Press F8 in the game to open or close it. It holds the options shared by all mods, the update check and the list of mods. Every other tab belongs to one mod: click it to see that mod\'s settings. In the game\'s main menu, F8 opens this window with only the Mods tab, and the update notice is shown there too, so you can update the pack before loading a character.',
     'Use it to pick the language, font, size and theme of all windows, to check for updates, and to switch mods on or off.'], [
     ['Toggle key', 'The key that opens and closes this window. It is F8 by default; to change it, edit toggle_key in GrimSwissKnife.ini while the game is closed.'],
     ['Language', 'Language of all pack texts. English and Russian come with the pack. Texts missing in a language are shown in English. To add your own language, copy lang\\en.txt (in the host folder) to a new file such as de.txt, set the _name line to the language name, translate the text after each "=", then press Rescan. Name your file differently from en and ru: those two are replaced by updates.'],
@@ -1498,6 +1506,7 @@ DOCS['host:Mods'] = [
     ['Check for updates at start', 'On by default. When on, the pack looks for a newer release a few seconds after the game starts.'],
     ['Check now', 'Looks for a newer release right away. The status text next to it shows the result. The button is grayed out while a check or download is running.'],
     ['Update', 'Appears only when a newer version is found. It downloads and checks the update. See "Updates" below.'],
+    ['Install another version', 'Shown at any log level. The list holds up to five of the last stable versions, newest first, with the installed one marked. Install is grayed out while the installed version is selected; otherwise it says that the version will be installed at the next game start. Going back to an older version is done the same way. After going back, the "update available" notice stays quiet until a newer release appears. Older versions are kept for rolling back.'],
     ['Mods table: Name, Version', 'Every mod found in x64\\plugins\\GrimSwissKnife\\mods and its version. If no mods are found, the table says so.'],
     ['Mods table: Status', 'loaded (green) = running. disabled (gray) = switched off. faulted (red) = it failed while running; hover the word for a note and see the log. incompatible (orange) = it needs a newer host version.'],
     ['Mods table: Enabled', 'Whether the mod is loaded when the game starts. Changes apply only after you restart the game; the message "Restart the game to apply Enabled changes." reminds you.'],
