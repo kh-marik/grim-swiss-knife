@@ -1,0 +1,1835 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grim Swiss Knife — interactive demo</title>
+<style>
+/* Layout: page tabs per module; each tab shows the module's in-game windows on a game-like backdrop. Single dark look by choice. */
+:root {
+  color-scheme: dark;
+  --scene: #15171a; --pagefg: #d9dce1; --pagedim: #9aa0a8; --pageline: #30343a;
+  --ui: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --bg: #2E3440; --panel: #3B4252; --panel2: #434C5E; --line: #4C566A;
+  --text: #ECEFF4; --dim: #8A93A6; --accent: #88C0D0;
+  --alpha: 0.85;
+  /* Font and size of the mock windows, set from the host tab (Font / Font size). */
+  --winfont: "Fira Code", ui-monospace, Consolas, monospace; --winpx: 13px;
+}
+body { background: var(--scene); color: var(--pagefg); font-family: var(--ui); margin: 0; min-height: 100vh;
+  background-image: radial-gradient(ellipse at 25% 15%, #2a2620 0%, transparent 55%), radial-gradient(ellipse at 85% 85%, #1c2422 0%, transparent 55%); }
+.wrap { padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+h1 { font-size: 18px; margin: 0; font-weight: 600; }
+.ptabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--pageline); }
+.ptab { background: none; color: var(--pagedim); border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; font: 600 14px var(--ui); cursor: pointer; }
+.ptab[aria-selected=true] { color: var(--pagefg); border-bottom-color: var(--accent); }
+.note { margin: 0; color: var(--pagedim); font-size: 13px; line-height: 1.5; max-width: 70ch; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; }
+.ctl label { display: flex; gap: 6px; align-items: center; }
+.ctl select { background: #23262b; color: #e6e6e6; border: 1px solid #3a3f46; padding: 3px 6px; font: inherit; border-radius: 0; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; align-items: start; }
+.cap { font-size: 12px; color: var(--pagedim); margin: 0 0 6px; }
+.cell { min-width: 0; }
+
+/* ImGui-like windows */
+.win { border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) calc(var(--alpha) * 100%), transparent);
+  font-family: var(--winfont); font-size: var(--winpx); line-height: 1.45; color: var(--text); min-width: 0; }
+.win.solid { background: var(--bg); }
+.title { background: var(--panel); padding: 4px 8px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+.title .x { color: var(--dim); }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--line); }
+.tab { background: var(--panel); color: var(--dim); border: 1px solid var(--line); border-bottom: 0; padding: 2px 8px; cursor: pointer; font: inherit; border-radius: 0; }
+.tab[aria-selected=true] { color: var(--text); background: var(--panel2); box-shadow: inset 0 2px 0 var(--accent); }
+.body { padding: 8px; display: grid; gap: 6px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.muted { color: var(--dim); }
+.chk { width: 1em; height: 1em; border: 1px solid var(--line); background: var(--panel); display: inline-grid; place-items: center; flex: none; box-sizing: border-box; }
+.chk.on::after { content: ""; width: .54em; height: .54em; background: var(--accent); }
+.slider { position: relative; height: 1.45em; background: var(--panel); border: 1px solid var(--line); flex: 1 1 140px; max-width: 220px; box-sizing: border-box; }
+.slider i { position: absolute; top: 1px; bottom: 1px; width: 10px; background: var(--accent); }
+.slider b { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 400; line-height: 1; }
+.btn { background: var(--panel2); border: 1px solid var(--line); padding: 1px 8px; color: var(--text); }
+.combo { background: var(--panel); border: 1px solid var(--line); padding: 1px 8px; min-width: 150px; display: inline-flex; justify-content: space-between; gap: 10px; }
+.combo::after { content: "▾"; color: var(--accent); }
+select.combo { font: inherit; color: var(--text); border-radius: 0; max-width: 100%; cursor: pointer; }
+select.combo:hover { border-color: var(--accent); }
+.win input[type=range] { accent-color: var(--accent); max-width: 100%; }
+.sep { border-top: 1px solid var(--line); margin: 2px 0; }
+.sect { color: var(--accent); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; background: var(--panel); padding: 2px 8px; border-right: 1px solid var(--line); white-space: nowrap; }
+tbody tr { border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+tbody tr:last-child { border-bottom: 0; }
+td { padding: 2px 8px; white-space: nowrap; position: relative; border-right: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.n { text-align: right; }
+.pet { color: var(--dim); }
+.sw { display: inline-block; width: 8px; height: 8px; margin-right: 7px; vertical-align: 1px; }
+tr.bar { background-repeat: no-repeat; }
+.pbar { position: absolute; inset: 2px 6px; z-index: 0; }
+.pc span.v { position: relative; z-index: 1; }
+.colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }
+.colors label { display: flex; align-items: center; gap: 6px; }
+.colors input[type=color] { width: 22px; height: 16px; padding: 0; border: 1px solid var(--line); background: none; border-radius: 0; }
+
+/* ResistsTracker HUD: plain text over the game, no window */
+.hud { font-family: var(--winfont); font-size: calc(var(--winpx) * 1.08); font-weight: 600; line-height: 1.35; padding: 10px 12px; background: color-mix(in srgb, #000 calc(var(--rvalpha) * 100%), transparent); display: inline-grid; gap: 1px; }
+.hud .r { display: grid; grid-template-columns: 9.5em 3.5em 3.5em auto; gap: 0 6px; }
+.at { color: #A3C77A; } .below { color: #D97A5A; } .warn { color: #E0B050; } .rname { color: #CFC6B4; }
+.shred { color: #D97A5A; font-weight: 400; }
+/* New HUD: fixed column grid. The cap zone (name + value) is one box, its bar ends exactly at the value's right edge. */
+.hgrid { min-width: 26em; font-variant-numeric: tabular-nums; }
+.hrow { display: grid; grid-template-columns: 15.5em 4.8em 1fr; border-bottom: 1px solid var(--line); }
+#hud-rows .hrow:last-child { border-bottom: 0; }
+.hhead { background: var(--panel); font-weight: 600; }
+.hcap { position: relative; display: grid; grid-template-columns: 1fr 4.4em; border-right: 1px solid var(--line); }
+.hc { padding: 2px 8px; white-space: nowrap; position: relative; z-index: 1; }
+.hover { position: relative; border-right: 1px solid var(--line); }
+.hshred { background: rgba(0, 0, 0, .32); }
+.hbar { position: absolute; left: 0; top: 0; bottom: 0; z-index: 0; }
+.log td { font-size: .94em; }
+.log tr.bad td { background: rgba(150, 28, 28, .47); }
+
+/* Teleport page (scoped, other pages untouched) */
+#page-teleport [hidden] { display: none !important; }
+#page-teleport button.btn, .win button.btn { font: inherit; cursor: pointer; border-radius: 0; }
+#page-teleport button.btn:hover:not(:disabled), .win button.btn:hover:not(:disabled) { border-color: var(--accent); }
+#page-teleport button.btn:disabled, .win button.btn:disabled { color: var(--dim); cursor: default; }
+.tp-in { background: var(--panel); border: 1px solid var(--line); color: var(--text); font: inherit; padding: 1px 6px; border-radius: 0;
+  min-width: 0; flex: 1 1 120px; box-sizing: border-box; }
+.tp-in::placeholder { color: var(--dim); }
+.tp-x { background: none; border: 0; padding: 0 2px; color: var(--dim); font: inherit; cursor: pointer; }
+.tp-x:hover { color: var(--accent); }
+.tp-list { max-height: 298px; overflow: auto; border: 1px solid var(--line); }
+.tp-list th { position: sticky; top: 0; z-index: 2; }
+.tp-list tbody tr[data-id] { cursor: default; user-select: none; }
+.tp-list tbody tr[data-id]:hover td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.tp-list tbody tr.sel td, .tp-list tbody tr.sel:hover td { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.tp-list tbody tr:focus-visible { outline-offset: -1px; }
+.tp-list td .tp-in { width: 100%; min-width: 150px; }
+.tp-xyz { color: var(--dim); font-size: .88em; }
+.tp-status { min-height: 20px; color: var(--dim); overflow-wrap: anywhere; }
+.tp-closed { font: 12.5px/1.45 var(--mono); color: var(--pagedim); margin-bottom: 8px; }
+.tp-cb { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.tp-cb:checked + .chk::after { content: ""; width: .54em; height: .54em; background: var(--accent); }
+.tp-cb:focus-visible + .chk { outline: 1px solid var(--accent); outline-offset: 1px; }
+.tp-opt { cursor: pointer; }
+.tp-opt:hover .chk { border-color: var(--accent); }
+
+/* BuffTracker page (scoped). Four narrow windows; row = source-colored edge + icon + name + tag + timer, the row background is the time bar. */
+#page-buffs [hidden] { display: none !important; }
+.bt-huds { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .7em; }
+.bt-huds.up { align-items: flex-end; }
+/* Mock: fixed window size (10 rows) so the layout does not jump while samples come and go. */
+.bt-hud { display: block; width: 20em; max-width: 100%; font-variant-numeric: tabular-nums; }
+.bt-hud.moving { outline: 1px dashed var(--accent); outline-offset: 2px; }
+.bt-list { display: flex; flex-direction: column; gap: 2px; padding: .35em .4em; box-sizing: border-box; min-height: calc(10 * (1.9em * .78 + 2px) + 18px + .7em); }
+.bt-huds.up .bt-list { justify-content: flex-end; }
+.bt-more { padding: 0 .4em; font-size: .85em; text-align: right; }
+.bt-row { position: relative; display: block; border-left: 3px solid var(--bt-src); background: color-mix(in srgb, var(--panel) 55%, transparent); }
+.bt-in { position: relative; display: flex; align-items: center; gap: .4em; white-space: nowrap; padding: 1px .4em 1px .35em; }
+.bt-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--bt-fillc); }
+.bt-row.buff { --bt-fillc: color-mix(in srgb, var(--accent) 38%, transparent); }
+.bt-row.debuff { --bt-fillc: color-mix(in srgb, var(--bt-warn, var(--accent)) 42%, transparent); }
+.bt-row.cd { --bt-fillc: color-mix(in srgb, var(--dim) 38%, transparent); }
+.bt-row.dim .bt-fill, .bt-row.dim :is(.bt-ico, .bt-nm, .bt-st, .bt-time) { opacity: .5; }
+.bt-row.ended :is(.bt-ico, .bt-nm, .bt-st, .bt-time) { opacity: .55; }
+.bt-row.missing :is(.bt-ico, .bt-nm, .bt-st, .bt-time) { opacity: .6; }
+.bt-row.missing .bt-in { color: var(--dim); }
+.bt-row.missing .bt-nm { color: var(--dim); }
+.bt-row.missing .bt-ico { filter: grayscale(1); }
+.bt-ico { width: 1.9em; height: 1.9em; flex: none; display: grid; place-items: center; box-sizing: border-box; font-size: .78em; font-weight: 600; line-height: 1;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--bt-c) 40%, var(--panel)); }
+.bt-ico.txt { border: 0; background: none; color: var(--bt-c); }
+.bt-nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--bt-nm, inherit); }
+.bt-st { flex: none; color: var(--accent); }
+.bt-tag { flex: none; text-align: center; font-size: .75em; padding: 0 .3em; color: var(--tt); background: var(--tb); border: 1px solid var(--tf); }
+.bt-tag.blk { display: inline-block; box-sizing: border-box; width: 1.2em; height: 1em; padding: 0; } /* text off: fixed colored block */
+.bt-tt td, .bt-tt th { padding: 2px 6px; }
+.bt-tt input[type=color] { width: 26px; height: 18px; padding: 0; border: 1px solid var(--line); background: none; border-radius: 0; }
+.bt-time { flex: none; margin-left: auto; padding-left: .6em; min-width: 3em; text-align: right; }
+.bt-hud .tp-x { flex: none; }
+.bt-row.blink { animation: bt-blink .7s steps(2, jump-none) infinite; }
+/* Row tooltip: name, source and the game's own description; shown on hover while the settings window is open. */
+#bt-tip { position: fixed; z-index: 50; max-width: 22em; padding: .6em .9em; font-size: .8rem; line-height: 1.35; pointer-events: none; background: var(--panel); border: 1px solid var(--dim); color: inherit; box-shadow: 0 4px 14px rgb(0 0 0 / .5); }
+#bt-tip b { display: block; margin-bottom: .15em; }
+/* Journal: newest first; hover a name for the tooltip. */
+.bt-j { max-height: 20em; overflow: auto; border: 1px solid var(--line); }
+.bt-j table { width: 100%; border-collapse: collapse; font-size: .85em; }
+.bt-j td { padding: 1px 6px; white-space: nowrap; }
+.bt-j td.bt-j-t { color: var(--dim); }
+.bt-j td.bt-j-n { width: 100%; cursor: help; }
+.bt-j td.bt-j-d { color: var(--dim); text-align: right; }
+.bt-j .bt-j-on { color: #7ddc5a; } .bt-j .bt-j-off { color: var(--dim); } .bt-j .bt-j-cc { color: #ff4d4d; font-weight: 700; }
+.bt-j-f { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+#bt-tip .bt-tip-src { color: var(--dim); font-size: .9em; }
+#bt-tip .bt-tip-d { margin-top: .35em; }
+#bt-tip .bt-tip-l { margin-top: .35em; }
+.bt-hud.paused .bt-row.blink { animation-play-state: paused; }
+@keyframes bt-blink { from { opacity: 1; } to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .bt-row.blink { animation: none; outline: 1px solid var(--bt-warn, var(--accent)); outline-offset: -1px; } }
+#bt-legend span { white-space: nowrap; }
+.bt-hud .bt-title { justify-content: flex-start; gap: .4em; font-size: .82em; padding: 0 .5em; background: none; color: var(--accent); border-bottom: 1px solid var(--line); }
+.bt-hud .bt-cnt { color: var(--dim); }
+/* Control alert: one large label in its own window; frame / background / text follow the same switches as source tags. */
+.bt-hud.bt-cc { width: auto; min-width: 14em; }
+.bt-cc-box { display: flex; justify-content: center; align-items: center; min-height: 2.4em; padding: .4em .8em; }
+.bt-cc-lbl { display: inline-block; padding: .1em .6em; font-weight: 700; letter-spacing: .04em; white-space: nowrap; border: 2px solid var(--tf, transparent); background: var(--tb, transparent); color: var(--tt); }
+.bt-cc-lbl.blink { animation: bt-blink .7s steps(2, jump-none) infinite; }
+.bt-tt .bt-cc-lbl { font-size: .9em; border-width: 1px; }
+.bt-cc-none { color: var(--dim); font-size: .82rem; }
+.bt-lst { max-height: 18em; overflow: auto; display: grid; gap: 2px; border: 1px solid var(--line); padding: 4px 6px; }
+.bt-lst .bt-gh { color: var(--accent); font-size: .85em; margin-top: 4px; border-bottom: 1px solid var(--line); }
+.bt-lst label { display: flex; align-items: center; gap: 6px; }
+.ph { display: inline-grid; place-items: center; width: 1.15em; height: 1.15em; margin-right: .4em; vertical-align: -.2em; box-sizing: border-box; flex: none;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--phc, var(--accent)) 45%, var(--panel)); }
+.ph i { font-style: normal; font-size: .62em; font-weight: 700; line-height: 1; }
+.bt-j .ph { margin-right: .35em; }
+.tab[hidden] { display: none; }
+/* LootFilter page (scoped): rule list and dialogs. */
+#page-loot [hidden] { display: none !important; }
+.lt-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+.lt-cols > div { min-width: 0; display: grid; gap: 6px; }
+#page-loot .win { position: relative; }
+.lt-modal { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .6); overflow: auto; display: flex; justify-content: center; align-items: flex-start; padding: 24px 8px; }
+.lt-dlg { background: var(--bg); border: 1px solid var(--accent); padding: 8px; display: grid; gap: 6px; width: min(100%, 720px); box-sizing: border-box; }
+.lt-dlgs { width: min(100%, 420px); }
+.lt-ecols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: start; }
+.lt-ecol { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.lt-cond { display: grid; grid-template-columns: 11.5em 1fr auto; gap: 6px; align-items: start; border-bottom: 1px solid var(--line); padding: 3px 0; }
+.lt-cond select { min-width: 0; width: 100%; }
+.lt-cp { display: grid; gap: 3px; min-width: 0; }
+.lt-nmline { font-weight: 700; }
+.lt-pop { border: 1px solid var(--line); padding: 6px; display: grid; gap: 6px; }
+.lt-no { flex: none; color: var(--dim); min-width: 1.5em; text-align: right; }
+.lt-sw { flex: none; border: 1px solid transparent; padding: 0 4px; font-size: .8em; }
+.lt-tree { border: 1px solid var(--line); max-height: 18em; overflow: auto; padding: 2px 4px; display: grid; gap: 1px; align-content: start; }
+.lt-gh { display: flex; align-items: center; gap: 6px; }
+.chk.part::after { content: ""; width: .54em; height: 2px; background: var(--accent); }
+.lt-lbl.dim { opacity: .4; }
+.lt-list { border: 1px solid var(--line); max-height: 21em; overflow: auto; }
+.lt-list > .muted { padding: 4px 8px; }
+.lt-rule { display: flex; align-items: center; gap: 6px; padding: 2px 6px; border-bottom: 1px solid var(--line); cursor: pointer; min-width: 0; }
+.lt-rule:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.lt-rule.sel { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.lt-rule.off .lt-sum { opacity: .45; }
+.lt-rule.over { box-shadow: inset 0 2px 0 var(--accent); }
+.lt-rule.flash { animation: lt-flash .5s 3; }
+@keyframes lt-flash { 50% { background: color-mix(in srgb, var(--accent) 55%, transparent); } }
+.lt-hd { cursor: grab; color: var(--dim); user-select: none; flex: none; }
+.lt-sum { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-act { font-weight: 700; }
+.lt-pkb { flex: none; border: 1px solid var(--accent); color: var(--accent); font-size: .75em; padding: 0 4px; }
+.lt-ra { display: flex; flex: none; gap: 2px; font-size: .85em; }
+.lt-ed { border: 1px solid var(--line); padding: 6px; display: grid; gap: 6px; }
+.lt-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.lt-chip { background: var(--panel); color: var(--dim); border: 1px solid var(--line); padding: 0 6px; font: inherit; cursor: pointer; border-radius: 0; }
+.lt-chip[aria-pressed=true] { color: var(--text); background: var(--panel2); border-color: var(--accent); }
+.lt-n { flex: 0 0 5em; width: 5em; }
+.lt-col { width: 26px; height: 18px; padding: 0; border: 1px solid var(--line); background: none; border-radius: 0; }
+.lt-io { width: 100%; resize: vertical; flex: none; }
+.lt-pv { background: #0d0f10; border: 1px solid var(--line); padding: 8px; display: grid; gap: 5px; justify-items: center; align-content: start; max-height: 30em; min-height: 12em; overflow: auto; }
+.lt-lbl { display: inline-flex; align-items: center; gap: .4em; max-width: 100%; box-sizing: border-box; padding: 0 .5em; border: 1px solid transparent; background: rgb(0 0 0 / .55);
+  cursor: pointer; white-space: nowrap; overflow: hidden; opacity: var(--lt-op, 1); }
+.lt-lbl.big { font-size: 1.2em; font-weight: 700; }
+.lt-lbl.hid { opacity: .35; text-decoration: line-through; }
+.lt-lbl .lt-pkb { text-decoration: none; }
+.lt-nm { overflow: hidden; text-overflow: ellipsis; }
+/* Prism page (scoped): palette of 22 slots + assignments, live previews. */
+#page-prism [hidden] { display: none !important; }
+.pr-tbl { border-collapse: collapse; width: 100%; }
+.pr-tbl td { padding: 1px 6px 1px 0; vertical-align: middle; }
+.pr-pick { display: inline-flex; align-items: center; gap: 4px; }
+.pr-sw { width: 14px; height: 14px; border: 1px solid var(--line); flex: none; display: inline-block; }
+.pr-sel { min-width: 4em; }
+.pr-tip { background: #0d0f10; border: 1px solid var(--line); padding: 8px 10px; display: grid; gap: 1px; align-content: start; color: #cfcfcf; }
+.pr-tip .pr-nm { font-weight: 700; text-align: center; }
+.pr-tip .pr-rar { text-align: center; font-size: .85em; margin-bottom: 4px; color: #8a8a8a; }
+.pr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.pr-card { border: 1px solid var(--line); padding: 4px 6px; display: grid; gap: 2px; align-content: start; min-width: 0; }
+.pr-l { font-weight: 700; min-width: 1.2em; }
+.pr-u { font-size: .85em; min-height: 1.2em; overflow-wrap: anywhere; }
+.pr-off { opacity: .45; }
+#page-prism input[type=radio] { accent-color: var(--accent); }
+/* Additions: shared widgets, demo bar, toast */
+.sepT { display: flex; align-items: center; gap: 6px; color: var(--dim); margin: 6px 0 2px; }
+.sepT::before { content: ""; width: 12px; border-top: 1px solid var(--line); }
+.sepT::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.dis { opacity: .45; pointer-events: none; }
+.csq { width: 22px; height: 16px; padding: 0; border: 1px solid var(--line); background: none; border-radius: 0; flex: none; }
+.red { color: #FF7366; } .grn { color: #8CD98C; } .ylw { color: #FFCC4D; } .org { color: #FFBF4D; } .blu { color: #6EBEFA; }
+.wr { overflow-wrap: anywhere; }
+.demo { border: 1px dashed var(--pageline); padding: 10px 12px; display: grid; gap: 8px; font-size: 13px; color: var(--pagedim); align-content: start; }
+.demo b { color: var(--pagefg); font-weight: 600; }
+.demo .ctl select, .demo select { background: #23262b; color: #e6e6e6; border: 1px solid #3a3f46; padding: 3px 6px; font: inherit; border-radius: 0; }
+.demo button { background: #23262b; color: #e6e6e6; border: 1px solid #3a3f46; padding: 3px 8px; font: inherit; border-radius: 0; cursor: pointer; }
+.demo button:hover { border-color: var(--accent); }
+.pgbar { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 13px; color: var(--pagedim); border: 1px dashed var(--pageline); padding: 6px 10px; }
+.pgbar label { display: flex; gap: 6px; align-items: center; }
+.pgbar select { background: #23262b; color: #e6e6e6; border: 1px solid #3a3f46; padding: 3px 6px; font: inherit; border-radius: 0; }
+.scene { position: relative; height: 130px; border: 1px solid var(--pageline); background: linear-gradient(#1d211d, #121512); overflow: hidden; }
+.toast { position: absolute; left: 50%; top: 1.2em; transform: translateX(-50%); padding: 8px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 85%, transparent);
+  color: var(--text); font: var(--winpx) var(--winfont); white-space: nowrap; max-width: 96%; overflow: hidden; text-overflow: ellipsis; }
+.win .tab { user-select: none; }
+.win .btn { cursor: pointer; font: inherit; border-radius: 0; }
+.win .btn:disabled { color: var(--dim); cursor: default; }
+.win input[type=text], .win input[type=number], .win input[type=search] { background: var(--panel); border: 1px solid var(--line); color: var(--text); font: inherit; padding: 1px 6px; border-radius: 0; box-sizing: border-box; min-width: 0; }
+.win input::placeholder { color: var(--dim); }
+.win .sel-row { display: flex; align-items: center; gap: 8px; }
+.lp { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.lp-sw { width: 18px; height: 18px; border: 1px solid var(--line); padding: 0; cursor: pointer; flex: none; border-radius: 0; }
+.lp-pop { position: absolute; left: 0; top: 100%; z-index: 40; background: var(--panel); border: 1px solid var(--accent); padding: 6px; display: grid; gap: 4px; width: max-content; }
+.lp-grid { display: grid; grid-template-columns: repeat(11, 18px); gap: 3px; }
+.lp-grid button { width: 18px; height: 18px; padding: 0; border: 1px solid var(--line); cursor: pointer; border-radius: 0; }
+.lt-list .lt-rule { cursor: default; }
+.bdg { flex: none; font-size: .85em; padding: 0 4px; border: 1px solid currentColor; }
+.tp-list { overflow: auto; }
+.nowrap { white-space: nowrap; }
+.pre { white-space: pre-wrap; }
+.ico { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -.18em; margin-right: .4em; box-sizing: border-box; border: 1px solid rgb(255 255 255 / .18); flex: none; }
+.toplink { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; }
+.toplink:hover { border-bottom-color: var(--accent); }
+.doc { border: 1px solid var(--pageline); background: rgb(0 0 0 / .18); padding: 14px 18px 18px; }
+.doc > h2 { margin: 0 0 2px; font-size: 16px; font-weight: 600; }
+.doc-where { color: var(--accent); font-size: 13px; margin-bottom: 8px; }
+.doc section { max-width: 78ch; margin-top: 14px; }
+.doc h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.doc p { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: var(--pagefg); }
+.doc ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+.doc li { font-size: 13px; line-height: 1.5; color: var(--pagedim); }
+.doc li b { color: var(--pagefg); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Grim Swiss Knife — interactive demo</h1>
+    <div class="ctl">
+      <a class="toplink" href="index.html">← Back to the main page</a>
+      <a class="toplink" href="https://github.com/kh-marik/grim-swiss-knife/releases/latest">Download</a>
+      <label for="edit"><input type="checkbox" id="edit"> Edit mode (F8 open)</label>
+    </div>
+  </header>
+  <p class="note">This page imitates the in-game windows of Grim Swiss Knife, a mod pack for Grim Dawn. Click around: switch pages, tabs and settings, and read the description under the windows. All numbers and names are sample data. Controls with a dashed border (this bar, the demo bars and the demo panels) only simulate game state; they are not part of the game.</p>
+  <nav class="ptabs" role="tablist">
+    <button class="ptab" role="tab" data-page="host" id="p-host">Host (F8)</button>
+    <button class="ptab" role="tab" data-page="resists" id="p-resists">ResistsTracker</button>
+    <button class="ptab" role="tab" data-page="meter" id="p-meter">DamageMeter</button>
+    <button class="ptab" role="tab" data-page="teleport" id="p-teleport">Teleport</button>
+    <button class="ptab" role="tab" data-page="buffs" id="p-buffs">BuffTracker</button>
+    <button class="ptab" role="tab" data-page="loot" id="p-loot">LootFilter</button>
+    <button class="ptab" role="tab" data-page="prism" id="p-prism">Prism</button>
+  </nav>
+  <section id="page-host" class="page"></section>
+  <section id="page-resists" class="page" hidden></section>
+  <section id="page-meter" class="page" hidden></section>
+  <section id="page-teleport" class="page" hidden></section>
+  <section id="page-buffs" class="page" hidden></section>
+  <section id="page-loot" class="page" hidden></section>
+  <section id="page-prism" class="page" hidden></section>
+  <section id="doc" class="doc" aria-live="polite"></section>
+</div>
+<div id="bt-tip" hidden></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+/* ---------- tiny DOM helpers ---------- */
+function add(e, kids) { for (const c of kids.flat(9)) { if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(String(c))); } }
+function h(tag, a, ...kids) {
+  const e = document.createElement(tag);
+  if (a) for (const k in a) {
+    const v = a[k]; if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'selected' || k === 'indeterminate') e[k] = v;
+    else if (k.startsWith('aria-')) e.setAttribute(k, String(v));
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  add(e, kids); return e;
+}
+const row = (...k) => h('div', { class: 'row' }, ...k);
+const muted = (t, c) => h('div', { class: 'muted wr ' + (c || '') }, t);
+const sepT = t => h('div', { class: 'sepT' }, t);
+function dyn(fn) { const d = h('div'); d.r = () => d.replaceChildren(...[].concat(fn()).filter(x => x != null && x !== false)); d.r(); return d; }
+const HUDS = [];
+function hud(fn) { const d = dyn(fn); HUDS.push(d); return d; }
+const refreshAll = () => { HUDS.forEach(d => d.r()); docUpdate(); };
+const pad2 = n => String(n).padStart(2, '0');
+
+/* ---------- widgets (all write into o[k]) ---------- */
+function btn(t, fn, dis, title) { return h('button', { class: 'btn', onclick: fn, disabled: !!dis, title }, t); }
+function chk(label, o, k, cb, dis) {
+  const i = h('input', { type: 'checkbox', class: 'tp-cb', checked: !!o[k], disabled: !!dis });
+  i.onchange = () => { o[k] = i.checked; cb && cb(i.checked); };
+  return h('label', { class: 'tp-opt row', style: 'gap:6px;flex-wrap:nowrap' + (dis ? ';opacity:.45' : '') }, i, h('span', { class: 'chk' }), label);
+}
+function sld(label, o, k, min, max, step, fmt, cb, w, dis) {
+  const v = h('span', { class: 'muted nowrap' });
+  const i = h('input', { type: 'range', min, max, step: step || 1, value: o[k], style: 'width:' + (w || 14) + 'em', disabled: !!dis });
+  const show = () => { v.textContent = fmt ? fmt(+o[k]) : o[k]; };
+  i.oninput = () => { o[k] = +i.value; show(); cb && cb(o[k]); };
+  show();
+  return h('div', { class: 'row', style: 'flex-wrap:nowrap' + (dis ? ';opacity:.45' : '') }, i, v, label && h('span', {}, label));
+}
+function sel(o, k, opts, cb, style, dis) {
+  const s = h('select', { class: 'combo', style, disabled: !!dis });
+  for (const x of opts) { const [v, l, d, t] = Array.isArray(x) ? x : [x, x]; s.append(h('option', { value: v, disabled: !!d, title: t }, l)); }
+  s.value = o[k]; s.onchange = () => { o[k] = s.value; cb && cb(s.value); }; return s;
+}
+function combo(label, o, k, opts, cb, w, dis) { return row(sel(o, k, opts, cb, w ? 'width:' + w + 'em' : '', dis), label && h('span', {}, label)); }
+function csq(o, k, cb) { const i = h('input', { type: 'color', class: 'csq', value: o[k] }); i.oninput = () => { o[k] = i.value; cb && cb(); }; return i; }
+function numIn(o, k, hint, w, cb, max) { const i = h('input', { type: 'text', inputmode: 'numeric', placeholder: hint, value: o[k] ?? '', style: 'width:' + (w || 5) + 'em' }); i.oninput = () => { i.value = i.value.replace(/\D/g, '').slice(0, 5); if (max != null && +i.value > max) i.value = String(max); o[k] = i.value; cb && cb(); }; return i; }
+function txtIn(o, k, ph, w, max, cb) { const i = h('input', { type: 'text', placeholder: ph, maxlength: max, value: o[k] ?? '', style: w ? 'width:' + w + 'em' : 'width:100%' }); i.oninput = () => { o[k] = i.value; cb && cb(); }; return i; }
+function tabbed(key, items0) {
+  const items = items0.map(i => i.length === 2 ? [i[0], i[0], i[1]] : i);
+  const d = h('div');
+  d.draw = () => {
+    const cur = ST.sub[key] && items.some(i => i[0] === ST.sub[key]) ? ST.sub[key] : items[0][0];
+    const bar = h('div', { class: 'tabs', style: 'padding-top:4px' }, items.map(([id, l]) => h('span', { class: 'tab', 'aria-selected': id === cur, onclick: () => { ST.sub[key] = id; d.draw(); docUpdate(); } }, l)));
+    d.replaceChildren(bar, h('div', { class: 'body' }, items.find(i => i[0] === cur)[2]()));
+  };
+  d.draw(); return d;
+}
+/* Letter picker (Prism) lives in the Prism part; the shared tooltip is below. */
+
+/* ---------- state ---------- */
+const ST = { page: 'host', hostTab: 'Mods', edit: false, theme: 'nord', font: 'FiraCode-Regular.ttf', fsize: 13, lang: 'en',
+  speedApi: true, speedOn: false, speed: 1, log: 'Error', autoUp: true, sub: {}, loading: false, fontMsg: '' };
+const TH = {
+  nord: { n: 'Nord', bg: '#2E3440', panel: '#3B4252', p2: '#434C5E', text: '#ECEFF4', dim: '#8C94A3', acc: '#88C0D0' },
+  everforest: { n: 'Everforest Dark', bg: '#2D353B', panel: '#343F44', p2: '#3D484D', text: '#D3C6AA', dim: '#859289', acc: '#A7C080' },
+  solarized: { n: 'Solarized Dark', bg: '#002B36', panel: '#073642', p2: '#0E4452', text: '#93A1A1', dim: '#657B83', acc: '#2AA198' },
+  gruvbox: { n: 'Gruvbox Material Dark', bg: '#292828', panel: '#32302F', p2: '#3C3836', text: '#D4BE98', dim: '#928374', acc: '#D8A657' },
+};
+function mix(a, b, t) {
+  const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
+  const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const FONTFAM = { FiraCode: '"Fira Code", ui-monospace, Consolas, monospace', Inter: '"Inter", system-ui, sans-serif', JetBrainsMono: '"JetBrains Mono", ui-monospace, Consolas, monospace',
+  IBMPlexSans: '"IBM Plex Sans", system-ui, sans-serif', PTSans: '"PT Sans", system-ui, sans-serif', builtin: '"Inter", system-ui, sans-serif' };
+function applyLook() {
+  const t = TH[ST.theme], s = document.documentElement.style;
+  s.setProperty('--bg', t.bg); s.setProperty('--panel', t.panel); s.setProperty('--panel2', t.p2); s.setProperty('--text', t.text);
+  s.setProperty('--dim', t.dim); s.setProperty('--accent', t.acc); s.setProperty('--line', mix(t.p2, t.text, .18));
+  const key = ST.font === 'builtin' ? 'builtin' : ST.font.replace(/[-_.].*$/, '');
+  s.setProperty('--winfont', FONTFAM[key] || FONTFAM.builtin); s.setProperty('--winpx', ST.fsize + 'px');
+}
+
+/* ---------- game text palette (letter codes ^B ^G ...) ---------- */
+const LET = 'BGRWYPOSFCIAMKDTLEHQXZ'.split('');
+const GDEF = { B: '#39AACE', G: '#10EA5D', R: '#FF4200', W: '#FFFFFF', Y: '#FFDE45', P: '#BC94C6', O: '#F2A34D', S: '#999999', F: '#FF69B4', C: '#00FFFF', I: '#A638FF', A: '#80FFD4',
+  M: '#800000', K: '#F0E68C', D: '#1A1A1A', T: '#00FFD1', L: '#91CB00', E: '#97815F', H: '#D4CCAC', Q: '#C2B0C6', X: '#375E29', Z: '#6699FF' };
+const PRP = { use: true, ov: {} };   // Prism palette overrides
+const gc = l => (PRP.use && PRP.ov[l]) || GDEF[l];
+
+/* ---------- host palette (Colors tab) ---------- */
+const PALN = [['Environment', '8A8F98'], ['Physical / Pierce', 'B8AE9A'], ['Physical', 'C2B29B'], ['Pierce Ratio', '9C9C94'], ['Pierce', 'A3A39A'], ['Cold', '6AAFD2'], ['Fire', 'D9814A'],
+  ['Poison & Acid', '8DB85A'], ['Lightning', 'D9BE5C'], ['Vitality', 'A86BC4'], ['Chaos', 'B5472F'], ['Aether', '5DBE96'], ['Mana Burn', '6C7FC4'], ['Disruption', '9A7FB8'],
+  ['% Current Life', 'C48A8A'], ['Bleeding', 'B23A55'], ['Life Leech', 'A05A78'], ['Stun / CC', 'B0A894'], ['Skill bar (Skills / Pets)', '88C0D0']];
+const PAL = {}; const palReset = () => PALN.forEach(([n, c]) => PAL[n] = '#' + c.toLowerCase()); palReset();
+const alpha = (c, a) => `color-mix(in srgb, ${c} ${Math.round(a * 100)}%, transparent)`;
+
+/* ---------- pages, host window frame ---------- */
+const HOSTTABS = ['Mods', 'Colors', 'BuffTracker', 'DamageMeter', 'LootFilter', 'Prism', 'ResistsTracker', 'Teleport'];
+const MODPAGE = { BuffTracker: 'buffs', DamageMeter: 'meter', LootFilter: 'loot', Prism: 'prism', ResistsTracker: 'resists', Teleport: 'teleport' };
+const MODS = [['BuffTracker', '1.0.0'], ['DamageMeter', '1.1.3'], ['LootFilter', '1.0.2'], ['Prism', '1.0.0'], ['ResistsTracker', '2.2.4'], ['Teleport', '1.1.1']];
+const MS = { status: {}, enabled: {}, enabled0: {}, vis: {}, none: false };
+MODS.forEach(([n]) => { MS.status[n] = 'loaded'; MS.enabled[n] = true; MS.enabled0[n] = true; MS.vis[n] = true; });
+let HOSTWIN = null;
+function hostWin(active, content, cls, overlay) {
+  return h('div', { class: 'win solid ' + (cls || ''), style: 'position:relative' },
+    h('div', { class: 'title' }, h('span', {}, 'Grim Swiss Knife')),
+    h('div', { class: 'tabs' }, HOSTTABS.map(t => h('span', { class: 'tab', 'aria-selected': t === active, onclick: () => {
+      if (t === 'Mods' || t === 'Colors') { ST.hostTab = t; HOSTWIN.r(); go('host'); } else go(MODPAGE[t]);
+    } }, t))),
+    content, overlay);
+}
+function hiddenNote(mod) { return h('div', { class: 'muted', style: 'padding:6px 8px;border:1px dashed var(--line)' }, `${mod} is hidden by its Visible box in the host window (Mods tab).`); }
+function modVis(mod) { return MS.vis[mod]; }
+
+/* ---------- Host: Mods tab ---------- */
+const UP = { state: 'Idle', ver: '1.0.1', done: 3.2, total: 12.4, reason: 'signature check failed', timer: null };
+let UPD = null, MODT = null;
+function upStatus() {
+  const s = UP.state;
+  switch (s) {
+    case 'Idle': return h('span', { class: 'muted' }, 'Not checked yet');
+    case 'NotConfigured': return h('span', { class: 'muted' }, 'Updates are not configured');
+    case 'Checking': return h('span', { class: 'muted' }, 'Checking for updates...');
+    case 'UpToDate': return h('span', { class: 'muted' }, 'Up to date');
+    case 'Available': return h('span', { style: 'color:#73E673' }, `Version ${UP.ver} is available`);
+    case 'Downloading': return h('span', { class: 'muted' }, `Downloading: ${UP.done.toFixed(1)} of ${UP.total.toFixed(1)} MB`);
+    case 'Ready': return h('span', { style: 'color:#73E673' }, 'Ready, restart the game');
+    case 'Partial': return h('span', { style: 'color:#FF6666' }, 'Update applied partly, see the log');
+    case 'Failed': return h('span', { style: 'color:#FF6666' }, `Failed: ${UP.reason}`);
+  }
+}
+function setUp(s) { clearTimeout(UP.timer); clearInterval(UP.timer); UP.state = s; UPD && UPD.r(); const d = $('up-demo'); if (d) d.value = s; }
+function checkNow() { setUp('Checking'); UP.timer = setTimeout(() => setUp('UpToDate'), 1200); }
+function doUpdate() {
+  UP.done = 0; setUp('Downloading');
+  UP.timer = setInterval(() => { UP.done = Math.min(UP.total, UP.done + 1.6); if (UP.done >= UP.total) setUp('Ready'); else UPD.r(); }, 350);
+}
+function updSection() {
+  const dis = ['Checking', 'Downloading', 'Ready', 'NotConfigured'].includes(UP.state);
+  return h('div', { style: 'display:grid;gap:6px' },
+    sepT('Updates'),
+    h('div', {}, 'Pack version 1.0.0'),
+    chk('Check for updates at start', ST, 'autoUp'),
+    row(btn('Check now', checkNow, dis), upStatus()),
+    UP.state === 'Available' ? h('div', {}, btn('Update', doUpdate)) : null);
+}
+function modsTable() {
+  if (MS.none) return muted('No mods found in x64\\plugins\\GrimSwissKnife\\mods');
+  const stC = { loaded: '#73E673', disabled: '#A6A6A6', faulted: '#FF6666', incompatible: '#FFBF4D' };
+  const notes = { faulted: 'The mod failed while running (see the log).', incompatible: 'The mod needs a newer host version.' };
+  const diff = MODS.some(([n]) => MS.enabled[n] !== MS.enabled0[n]);
+  return h('div', { style: 'display:grid;gap:6px' },
+    h('table', {}, h('thead', {}, h('tr', {}, ['Name', 'Version', 'Status', 'Enabled', 'Visible'].map(t => h('th', {}, t)))),
+      h('tbody', {}, MODS.map(([n, v]) => {
+        const st = MS.status[n];
+        return h('tr', {}, h('td', {}, n), h('td', {}, v), h('td', { style: 'color:' + stC[st], title: notes[st] }, st),
+          h('td', {}, chk('', MS.enabled, n, () => MODT.r())),
+          h('td', {}, st === 'loaded' ? chk('', MS.vis, n, () => { refreshAll(); }) : h('span', { class: 'muted' }, '-')));
+      }))),
+    diff ? h('div', { class: 'org' }, 'Restart the game to apply Enabled changes.') : null);
+}
+function hostMods() {
+  UPD = dyn(updSection); MODT = dyn(modsTable);
+  const fonts = [['builtin', '(built-in)'], ['FiraCode-Regular.ttf', 'FiraCode-Regular.ttf'], ['Inter-Regular.ttf', 'Inter-Regular.ttf'], ['JetBrainsMono-Regular.ttf', 'JetBrainsMono-Regular.ttf'],
+    ['IBMPlexSans-Regular.ttf', 'IBMPlexSans-Regular.ttf'], ['PTSans-Regular.ttf', 'PTSans-Regular.ttf'],
+    ['LatinOnly.ttf', 'LatinOnly.ttf (no Cyrillic)'], ['Broken.ttf', 'Broken.ttf', true, 'Cannot load this font: the file is damaged']];
+  const fs = sel(ST, 'font', fonts, () => { applyLook(); refreshAll(); }, 'width:20em');
+  const spd = ST.speedApi ? [
+    chk('Game speed override', ST, 'speedOn', () => HOSTWIN.r()),
+    sld('Scale', ST, 'speed', .25, 4, .25, v => v.toFixed(2) + 'x', null, 12, !ST.speedOn)] :
+    [muted('Game speed: not available')];
+  return h('div', { class: 'body' },
+    h('div', {}, 'Toggle key: F8  ', h('span', { class: 'muted' }, '(toggle_key in GrimSwissKnife.ini)')),
+    combo('Language', ST, 'lang', [['en', 'English'], ['ru', 'ru (Russian)']], null, 20),
+    row(fs, h('span', {}, 'Font'), btn('Rescan', () => {}, false, 'Rescan the fonts and lang folders')),
+    sld('Font size', ST, 'fsize', 8, 32, 1, null, () => { applyLook(); refreshAll(); }, 20),
+    combo('Theme', ST, 'theme', Object.keys(TH).map(k => [k, TH[k].n]), () => { applyLook(); store.set('theme', ST.theme); HOSTWIN.r(); }, 20),
+    sepT('Game'), ...spd,
+    h('div', {}, combo('Log level', ST, 'log', ['Error', 'Warning', 'Info', 'Debug'], null, 15), muted('Debug turns on diagnostics in all mods')),
+    UPD, h('div', { class: 'sep' }), MODT);
+}
+function hostColors() {
+  return h('div', { class: 'body' }, row(btn('Reset colors', () => { palReset(); refreshAll(); HOSTWIN.r(); })), h('div', { class: 'sep' }),
+    h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px' }, PALN.map(([n]) => h('label', { class: 'row', style: 'flex-wrap:nowrap;gap:6px' }, csq(PAL, n, refreshAll), n))));
+}
+
+/* ---------- Host page: window + demo panels (outside the window) ---------- */
+const TQ = []; let tcur = null, tprog = '';
+function toastDraw() {
+  const sc = $('toast-scene'); if (!sc) return;
+  sc.replaceChildren(...(tcur && !ST.loading ? [h('div', { class: 'toast' }, tcur)] : []));
+  $('toast-info').textContent = tcur ? `On screen: "${tcur}". Queued: ${TQ.length}.` : 'No plate on screen.';
+}
+function toast(msg, sec) { TQ.push([msg, sec]); toastNext(); }
+function toastNext() {
+  if (tcur || !TQ.length) return; const [m, s] = TQ.shift(); tcur = m; toastDraw();
+  setTimeout(() => { tcur = null; toastDraw(); toastNext(); }, s * 1000);
+}
+function buildHost() {
+  HOSTWIN = dyn(() => hostWin(ST.hostTab, ST.hostTab === 'Mods' ? hostMods() : hostColors()));
+  const upSel = h('select', { id: 'up-demo', onchange: e => setUp(e.target.value) },
+    ['Idle', 'NotConfigured', 'Checking', 'UpToDate', 'Available', 'Downloading', 'Ready', 'Partial', 'Failed'].map(s => h('option', { value: s }, s)));
+  const stSel = h('select', { onchange: e => { const v = e.target.value; MS.none = v === 'none'; MS.status.Teleport = v === 'none' ? 'loaded' : v; MODT && MODT.r(); } },
+    [['loaded', 'All mods loaded'], ['disabled', 'Teleport: disabled'], ['faulted', 'Teleport: faulted'], ['incompatible', 'Teleport: incompatible'], ['none', 'No mods found']].map(([v, l]) => h('option', { value: v }, l)));
+  const tb = (l, m, s) => h('button', { onclick: () => toast(m, s) }, l);
+  const demo = h('div', { class: 'demo' },
+    h('div', {}, h('b', {}, 'Demo: updates'), ' (state shown in the Updates section)'), h('div', { class: 'ctl' }, h('label', {}, 'Update state ', upSel)),
+    h('div', {}, h('b', {}, 'Demo: host'), ' (game speed API, mod status)'),
+    h('div', { class: 'ctl' }, h('label', {}, h('input', { type: 'checkbox', checked: true, onchange: e => { ST.speedApi = e.target.checked; HOSTWIN.r(); } }), ' Game speed API available'), h('label', {}, 'Mods ', stSel)),
+    h('div', {}, h('b', {}, 'Demo: toast plate'), ' (top centre of the screen, one at a time, queued; drawn in the HUD layer, not part of the F8 window)'),
+    h('div', { class: 'ctl' },
+      tb('Update available (10 s)', `Update ${UP.ver} is available \u2014 open the settings (F8)`, 10),
+      tb('Update staged (10 s)', 'Update is ready, restart the game', 10),
+      tb('Mods updated (6 s)', `Mods updated to ${UP.ver}`, 6),
+      tb('Settings moved (8 s)', 'Settings moved to the new folder GrimSwissKnife', 8),
+      h('label', {}, h('input', { type: 'checkbox', onchange: e => { ST.loading = e.target.checked; toastDraw(); } }), ' Loading screen / no player (plate hidden)')),
+    h('div', { id: 'toast-scene', class: 'scene' }), h('div', { id: 'toast-info', class: 'muted' }));
+  $('page-host').append(h('p', { class: 'note' }, 'Host window (F8): Mods and Colors tabs, then one tab per loaded mod (click a mod tab to jump to its page). Font, font size and theme here change every window on every page.'),
+    h('div', { class: 'grid', style: 'margin-top:12px' }, h('div', { class: 'cell' }, HOSTWIN), h('div', { class: 'cell' }, demo)));
+  toastDraw();
+}
+/* ---------- shared: key capture, page shell ---------- */
+let CAP = null;
+function keyRow(label, o, k, cb) {
+  const d = dyn(() => {
+    const cap = CAP && CAP.o === o && CAP.k === k;
+    return row(h('span', {}, `${label}: ${o[k] || 'off'}`),
+      btn(cap ? 'Press a key... (Esc cancels)' : 'Set key', () => { CAP = { o, k, cb, d }; d.r(); }),
+      btn('Off', () => { CAP = null; o[k] = ''; d.r(); cb && cb(); }));
+  });
+  return d;
+}
+document.addEventListener('keydown', e => {
+  if (CAP) {
+    e.preventDefault();
+    if (e.key === 'Escape') { const c = CAP; CAP = null; c.d.r(); return; }
+    if (e.key === 'F8' || e.key === 'Enter') return;
+    const c = CAP; CAP = null; c.o[c.k] = e.key.length === 1 ? e.key.toUpperCase() : e.key; c.d.r(); c.cb && c.cb(); return;
+  }
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
+  if (ST.page === 'meter' && DM.key && e.key === DM.key) { const t = ['Types', 'Skills', 'Pets', 'Taken']; DM.tab = t[(t.indexOf(DM.tab) + 1) % 4]; refreshAll(); }
+  if (ST.page === 'teleport' && TP.key && e.key === TP.key) { TP.open = !TP.open; TPWIN.r(); }
+});
+function cellOf(cap, ...kids) { return h('div', { class: 'cell' }, cap && h('p', { class: 'cap' }, cap), ...kids); }
+function demoBar(...items) { return h('div', { class: 'pgbar' }, h('b', { style: 'color:var(--pagefg);font-weight:600' }, 'Demo'), ...items); }
+function dsel(label, opts, cur, fn) { return h('label', {}, label + ' ', h('select', { onchange: e => fn(e.target.value) }, opts.map(([v, l]) => h('option', { value: v, selected: v === cur }, l)))); }
+
+/* ====================== ResistsTracker ====================== */
+const RT = { font: 15, bg: .85, bar: 38, over: 50, icons: true, upd: 100, show: {}, cAt: '#7FD98F', cBelow: '#FF7B6B', cCap: '#9AA3AD', cName: '#E6E6E6', cWarn: '#F2C94C',
+  master: 70, shOn: true, shVol: 100, bcOn: true, bcDeb: false, bcVol: 100, fDeb: true, fBuff: true, fCap: true, fDeath: true, logOpen: true, status: 'ok' };
+const RNAMES = ['Fire', 'Cold', 'Lightning', 'Poison & Acid', 'Pierce', 'Bleeding', 'Vitality', 'Aether', 'Chaos', 'Physical'];
+RNAMES.forEach(n => RT.show[n] = true);
+const RRES = [
+  { n: 'Fire', v: 80, cap: 80, ov: 12, sh: 25, src: 'Curse of Frailty', t: 4.2, more: 1, st: 'warn' },
+  { n: 'Cold', v: 80, cap: 80, ov: 34, st: 'at' },
+  { n: 'Lightning', v: 80, cap: 80, ov: 0, st: 'at' },
+  { n: 'Poison & Acid', v: 65, cap: 80, ov: 0, sh: 15, src: 'Sunder', t: 6, more: 0, st: 'below' },
+  { n: 'Pierce', v: 80, cap: 80, ov: 5, st: 'at' },
+  { n: 'Bleeding', v: 80, cap: 80, ov: 22, st: 'at' },
+  { n: 'Vitality', v: 61, cap: 80, ov: 0, st: 'below' },
+  { n: 'Aether', v: 80, cap: 80, ov: 3, sh: 8, st: 'warn' },
+  { n: 'Chaos', v: 80, cap: 80, ov: 0, st: 'at' },
+  { n: 'Physical', v: 80, cap: 80, ov: 18, st: 'at' },
+];
+const RLOG = [
+  { t: '12:44:51', ago: 8, k: 'died', x: 'Died: Overseer Kaedan | Debuffs: Curse of Frailty (Fire -25), Sunder (Poison & Acid -15)' },
+  { t: '12:44:49', ago: 10, k: 'below', x: 'Poison & Acid below cap | 80% -> 65% (raw 65)' },
+  { t: '12:44:49', ago: 10, k: 'dA', below: 1, x: 'Debuff applied: Sunder | Poison & Acid -15 (raw 80, BELOW CAP)' },
+  { t: '12:44:12', ago: 47, k: 'back', x: 'Fire back at cap | 80% (overcap +12)' },
+  { t: '12:44:12', ago: 47, k: 'dE', x: 'Debuff expired: Curse of Frailty | Fire +25, Cold +25 (all)' },
+  { t: '12:43:58', ago: 61, k: 'bA', x: 'Buff applied: Aspect of the Guardian | Fire +20, Cold +20 (all except Pierce)\n    Effect: raw 100 -> 120, overcap +40' },
+  { t: '12:41:30', ago: 209, k: 'dA', x: 'Debuff applied: Curse of Frailty | Fire -25, Cold -25 (raw 105 -> 80, overcap eaten)\n    Debuffs: no snapshot' },
+  { t: '12:38:02', ago: 3727, k: 'bE', x: 'Buff expired: Aspect of the Guardian | Fire -20, Cold -20 (no active debuffs)' },
+];
+const agoTxt = s => s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)}m ${pad2(s % 60)}s ago` : `${Math.floor(s / 3600)}h ${pad2(Math.floor(s % 3600 / 60))}m ago`;
+function rtHud() {
+  if (!modVis('ResistsTracker')) return hiddenNote('ResistsTracker');
+  if (RT.status !== 'ok' && RT.status !== 'shred') return muted('(The overlay is not drawn: no player, loading screen or resist reading disabled.)');
+  const rows = RRES.filter(r => RT.show[r.n]);
+  const stC = { at: RT.cAt, warn: RT.cWarn, below: RT.cBelow };
+  const grid = 'display:grid;grid-template-columns:16em 4.5em minmax(14em,1fr)';
+  const body = !rows.length ? [muted('(all hidden)')] : rows.map(r => {
+    const c = stC[r.st], pal = PAL[r.n];
+    const over = r.ov > 0 ? '+' + r.ov + '%' : '';
+    let sh = '';
+    if (r.sh) sh = `-${r.sh}%` + (r.src ? ` (${r.src}${r.t > 0 && r.t <= 600 ? ' ' + r.t.toFixed(1) + 's' : ''}${r.more ? ' +' + r.more : ''})` : '');
+    return h('div', { class: 'hrow', style: grid },
+      h('div', { class: 'hcap', style: 'grid-template-columns:1fr 3.4em 3.6em' },
+        h('div', { class: 'hbar', style: `width:${Math.min(1, r.v / r.cap) * 100}%;background:${alpha(pal, RT.bar / 100)}` }),
+        h('div', { class: 'hc' }, RT.icons ? h('span', { class: 'ico', style: `background:${pal}` }) : null, h('span', { style: 'color:' + RT.cName }, r.n)),
+        h('div', { class: 'hc', style: `text-align:right;color:${c}` }, r.v + '%'),
+        h('div', { class: 'hc', style: 'color:' + RT.cCap }, '/' + r.cap + '%')),
+      h('div', { class: 'hover' }, r.ov > 0 ? h('div', { class: 'hbar', style: `width:${Math.min(1, r.ov / RT.over) * 100}%;background:${alpha(pal, Math.min(1, RT.bar / 100 + .15))}` }) : null,
+        h('div', { class: 'hc', style: 'color:' + c }, over)),
+      h('div', { class: 'hshred hc', style: `white-space:nowrap;color:${r.st === 'below' ? RT.cBelow : RT.cWarn}` }, RT.status === 'shred' ? '' : sh));
+  });
+  const head = ST.edit ? h('div', { class: 'hrow hhead', style: grid }, h('div', { class: 'hcap hc', style: 'display:block;color:var(--dim)' }, 'Resist', h('span', { style: 'float:right;margin-right:4.2em' }, 'Value')), h('div', { class: 'hover hc', style: 'color:var(--dim)' }, 'Over'), h('div', { class: 'hc', style: 'color:var(--dim)' }, 'Shred')) : null;
+  return h('div', { class: 'win', style: `--alpha:${RT.bg};font-size:${RT.font * .85}px;width:max-content;min-width:100%` },
+    ST.edit ? h('div', { class: 'title' }, h('span', {}, 'ResistsTracker')) : null, h('div', { class: 'hgrid' }, head, ...body));
+}
+function rtLogWin() {
+  if (!RT.logOpen) return h('div', { class: 'muted' }, 'The log window is closed.');
+  const ok = { dA: 'fDeb', dE: 'fDeb', bA: 'fBuff', bE: 'fBuff', back: 'fCap', below: 'fCap', died: 'fDeath' };
+  const col = e => ({ dA: e.below ? RT.cBelow : RT.cWarn, dE: RT.cCap, bA: RT.cAt, bE: RT.cAt, back: RT.cAt, below: RT.cBelow, died: RT.cBelow }[e.k]);
+  const ev = RLOG.filter(e => RT[ok[e.k]]);
+  return h('div', { class: 'win solid', style: 'min-width:0' },
+    h('div', { class: 'title' }, h('span', {}, 'Resist log'), h('span', { class: 'x', style: 'cursor:pointer', onclick: () => { RT.logOpen = false; refreshAll(); RTS.r && RTS.r(); } }, '\u00d7')),
+    h('div', { class: 'body' }, row(logFilters(true), btn('Clear', () => { RLOG.length = 0; refreshAll(); })),
+      h('div', { class: 'scroll log', style: 'max-height:16em;overflow:auto' }, h('table', {},
+        h('thead', {}, h('tr', {}, ['Time', 'Ago', 'Event'].map(t => h('th', {}, t)))),
+        h('tbody', {}, ev.map(e => h('tr', { class: e.k === 'died' ? 'bad' : '' }, h('td', {}, e.t), h('td', {}, agoTxt(e.ago)),
+          h('td', { class: 'pre', style: 'color:' + col(e) + ';white-space:pre-wrap' }, e.x))))))));
+}
+function logFilters(inline) {
+  const cb = () => refreshAll();
+  return h('span', { class: 'row' }, chk('Debuffs', RT, 'fDeb', cb), chk('Buffs', RT, 'fBuff', cb), inline ? null : null, chk('Cap changes', RT, 'fCap', cb), chk('Deaths', RT, 'fDeath', cb));
+}
+let RTS = null;
+function rtSettings() {
+  const cb = () => refreshAll();
+  const items = [
+    ['General', () => [
+      RT.status === 'disabled' ? h('div', { class: 'org' }, 'Resist reading disabled (see log)') : RT.status === 'waiting' ? muted('Waiting for character...') : RT.status === 'shred' ? muted('Shred tracking disabled (see log)') : null,
+      sld('Font size (px)', RT, 'font', 10, 32, 1, null, cb, 18), sld('Background opacity', RT, 'bg', 0, 1, .01, v => v.toFixed(2), cb, 18),
+      sld('Bar opacity (%)', RT, 'bar', 15, 70, 1, null, cb, 18), sld('Overcap for full bar (%)', RT, 'over', 10, 100, 1, null, cb, 18),
+      chk('Icons', RT, 'icons', cb), sld('Update interval (ms)', RT, 'upd', 16, 1000, 1, null, null, 18), row(btn('Reset position', () => {}))]],
+    ['Resists', () => [h('div', {}, 'Show resists:'), ...RNAMES.map(n => chk(n, RT.show, n, cb))]],
+    ['Colors', () => [h('label', { class: 'row' }, csq(RT, 'cAt', cb), 'At cap'), h('label', { class: 'row' }, csq(RT, 'cBelow', cb), 'Below cap'), h('label', { class: 'row' }, csq(RT, 'cCap', cb), 'Cap (/80%)'),
+      h('label', { class: 'row' }, csq(RT, 'cName', cb), 'Resist name'), h('label', { class: 'row' }, csq(RT, 'cWarn', cb), 'Warning'),
+      row(btn('Reset colors', () => { Object.assign(RT, { cAt: '#7FD98F', cBelow: '#FF7B6B', cCap: '#9AA3AD', cName: '#E6E6E6', cWarn: '#F2C94C' }); RTS.draw(); cb(); })),
+      muted('Per-resist bar colours come from the host palette (Colors tab).')]],
+    ['Sounds', () => [sld('Master', RT, 'master', 0, 200, 1, v => v + '%', null, 18),
+      row(chk('Shred sound', RT, 'shOn'), btn('Test', () => {})), sld('Shred', RT, 'shVol', 0, 200, 1, v => v + '%', null, 18),
+      row(chk('Below cap sound', RT, 'bcOn'), btn('Test', () => {})), chk('Below cap only from debuffs', RT, 'bcDeb'), sld('Below cap', RT, 'bcVol', 0, 200, 1, v => v + '%', null, 18)]],
+    ['Log', () => [row(btn(RT.logOpen ? 'Resist log (close)' : 'Resist log', () => { RT.logOpen = !RT.logOpen; RTS.draw(); refreshAll(); })),
+      h('div', {}, 'Log filters:'), row(chk('Debuffs', RT, 'fDeb', cb), chk('Buffs', RT, 'fBuff', cb)), row(chk('Cap changes', RT, 'fCap', cb), chk('Deaths', RT, 'fDeath', cb))]],
+  ];
+  RTS = tabbed('rt', items);
+  return RTS;
+}
+function buildResists() {
+  const bar = demoBar(dsel('Overlay state', [['ok', 'Normal'], ['disabled', 'Resist reading disabled'], ['waiting', 'Waiting for character'], ['shred', 'Shred tracking disabled']], RT.status, v => { RT.status = v; RTS.draw(); refreshAll(); }));
+  $('page-resists').append(h('p', { class: 'note' }, 'ResistsTracker: settings tab in the host window (F8), the overlay on the game screen and the separate Resist log window. With Edit mode on, the overlay has a title bar and a header row and can be dragged.'), bar,
+    h('div', { class: 'grid', style: 'margin-top:12px' },
+      cellOf('F8 > ResistsTracker tab', hostWin('ResistsTracker', rtSettings())),
+      cellOf('Overlay (game screen)', hud(rtHud), h('div', { style: 'height:12px' }), hud(rtLogWin))));
+}
+
+/* ====================== DamageMeter ====================== */
+const DM = { reset: 10, keep: true, font: 16, bg: .85, barMode: 'Whole row', barScale: 'Leader = 100%', bar: 38, showEmpty: true, cDps: true, cPeak: true, cTotal: true, cBest: true, cPct: true,
+  mit: true, icons: true, key: 'F7', tab: 'Types', nodmg: false };
+const SK = 'Skill bar (Skills / Pets)';
+const DTYPES = [
+  { n: 'Physical + Pierce', c: 'Physical / Pierce', tot: 61400, pet: 9800, dps: 1536, pdps: 245, pk: 2410, best: 1180 },
+  { n: 'Fire', c: 'Fire', tot: 42350, pet: 6900, dps: 1058, pdps: 172, pk: 1890, best: 990 },
+  { n: 'Lightning', c: 'Lightning', tot: 28900, pet: 0, dps: 722, pk: 1310, best: 870 },
+  { n: 'Cold', c: 'Cold', tot: 15200, pet: 3100, dps: 380, pdps: 77, pk: 760, best: 410 },
+  { n: 'Bleeding', c: 'Bleeding', tot: 9800, pet: 0, dps: 245, pk: 310, best: 120, dot: 1 },
+  { n: 'Frostburn', c: 'Cold', tot: 6400, pet: 1200, dps: 160, pdps: 30, pk: 220, best: 70, dot: 1 },
+  { n: 'Physical (retaliation)', c: 'Physical', tot: 2750, pet: 0, dps: 69, pk: 140, best: 55 },
+  { n: 'Mana Burn', c: 'Mana Burn', tot: 900, pet: 0, dps: 22, pk: 60, best: 30 },
+];
+const DSKILLS = [
+  { n: 'Blitz', tot: 47800, dps: 1195, pk: 2410, best: 1180 }, { n: 'Fire Strike', tot: 31200, dps: 780, pk: 1890, best: 990 }, { n: 'Doom Bolt', tot: 22400, dps: 560, pk: 1310, best: 870 },
+  { n: 'Rend', tot: 14100, dps: 352, pk: 900, best: 410 }, { n: 'Blade Burst', tot: 9300, dps: 232, pk: 760, best: 380 }, { n: 'Pet: Fire (no skill)', tot: 6900, dps: 172, pk: 520, best: 260 },
+  { n: 'DoT: Frostburn', tot: 6400, dps: 160, pk: 220, best: 70 }, { n: 'Retaliation: Physical', tot: 2750, dps: 69, pk: 140, best: 55 }, { n: 'Physical (no skill)', tot: 1800, dps: 45, pk: 110, best: 60 }, { n: '(unknown skill)', tot: 500, dps: 12, pk: 50, best: 30 },
+];
+const DPETS = [
+  { n: 'Hellhound (melee)', tot: 12400, dps: 310, pk: 640, best: 300 }, { n: 'Bite', tot: 8100, dps: 202, pk: 520, best: 260, ch: 1 }, { n: 'Fire Breath', tot: 4300, dps: 108, pk: 330, best: 160, ch: 1 },
+  { n: 'Skeleton Archer (ranged)', tot: 8600, dps: 215, pk: 480, best: 220 }, { n: 'Piercing Shot', tot: 8600, dps: 215, pk: 480, best: 220, ch: 1 },
+  { n: '(unknown pet)', tot: 900, dps: 22, pk: 70, best: 40 },
+];
+const DTAKEN = [
+  { n: 'Physical + Pierce', c: 'Physical / Pierce', tot: 18200, dps: 455, pk: 1400, best: 800 }, { n: 'Fire', c: 'Fire', tot: 9400, dps: 235, pk: 700, best: 500 }, { n: 'Poison', c: 'Poison & Acid', tot: 5200, dps: 130, pk: 260, best: 90, dot: 1 },
+  { n: 'Lightning', c: 'Lightning', tot: 3100, dps: 77, pk: 540, best: 320 }, { n: 'Environment', c: 'Environment', tot: 1200, dps: 30, pk: 200, best: 200 },
+];
+const fnum = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n));
+function dmTab() {
+  const T = DM.tab; const nodmg = DM.nodmg;
+  const data = { Types: DTYPES, Skills: DSKILLS, Pets: DPETS, Taken: DTAKEN }[T];
+  const rows = data; const lead = rows.filter(r => !r.ch);
+  const sum = lead.reduce((a, r) => a + r.tot, 0), psum = lead.reduce((a, r) => a + (r.pet || 0), 0), dsum = lead.reduce((a, r) => a + r.dps, 0), pdsum = lead.reduce((a, r) => a + (r.pdps || 0), 0);
+  const g = t => h('span', { class: 'muted' }, t);
+  let sm;
+  if (T === 'Types') sm = [`Total: ${fnum(sum)}`, psum ? g(` (pets ${fnum(psum)})`) : '', `   DPS: ${fnum(dsum)}`, pdsum ? g(` (${fnum(pdsum)})`) : '', '   Avg: 612'];
+  else if (T === 'Skills') sm = [`Total: ${fnum(sum)}   DPS: ${fnum(dsum)}   Avg: 590`];
+  else if (T === 'Pets') sm = [`Pets: ${fnum(sum)} (${(21900 / 1580).toFixed(1)}% of dealt)   DPS: ${fnum(dsum)}   Avg: 244`];
+  else sm = [`Taken: ${fnum(sum)}   DPS: ${fnum(dsum)}   Avg: 380`];
+  const pre = !ST.edit ? [h('span', { style: 'color:var(--accent)' }, T + '  ')] : [];
+  const empty = T === 'Pets' ? 'No pet damage yet' : T === 'Taken' ? 'No damage taken yet' : 'No damage yet (deal damage to see the table)';
+  if (nodmg) return [h('div', { class: 'pre' }, ...pre), g(empty)];
+  const nameH = { Types: 'Type', Skills: 'Skill', Pets: 'Pet', Taken: 'Type' }[T];
+  const cols = [['DPS', 'cDps'], ['Peak', 'cPeak'], ['Total', 'cTotal'], ['Best', 'cBest'], ['%', 'cPct']].filter(c => DM[c[1]]);
+  const maxp = Math.max(...lead.map(r => r.tot / sum * 100));
+  const al = DM.bar / 100;
+  const trs = rows.map(r => {
+    const pct = r.tot / sum * 100;
+    const len = Math.min(100, DM.barScale.startsWith('Leader') ? pct / maxp * 100 : pct);
+    let bc = T === 'Skills' || T === 'Pets' ? PAL[SK] : (PAL[r.c] || PAL.Environment);
+    const a = (T === 'Pets' ? .6 : 1) * al;
+    const fill = r.dot ? `repeating-linear-gradient(45deg, ${alpha(bc, a)} 0 3px, transparent 3px 7px)` : `linear-gradient(${alpha(bc, a)}, ${alpha(bc, a)})`;
+    const whole = DM.barMode === 'Whole row' || !DM.cPct;
+    const ic = DM.icons ? h('span', { class: 'ico', style: `background:${T === 'Skills' || T === 'Pets' ? PAL[SK] : bc}` }) : null;
+    const grey = T === 'Pets';
+    const nm = h('td', { class: grey ? 'pet' : '' }, r.ch ? '\u00a0\u00a0' : '', (T === 'Pets' && !r.ch) || r.n.includes('(retaliation)') ? null : ic, r.n);
+    const num = (v, pv) => h('td', { class: 'n' }, fnum(v), pv ? g(` (${fnum(pv)})`) : '');
+    const cells = { DPS: num(r.dps, r.pdps), Peak: h('td', { class: 'n' }, fnum(r.pk)), Total: num(r.tot, r.pet), Best: h('td', { class: 'n' }, fnum(r.best)),
+      '%': h('td', { class: 'n pc' }, !whole ? h('div', { class: 'pbar', style: `right:auto;inset:3px auto 3px 3px;width:calc(${len}% - 6px);background:${r.dot ? fill : `${alpha(bc, Math.min(1, a + .15))}`}` }) : null, h('span', { class: 'v' }, pct.toFixed(1) + '%')) };
+    return h('tr', { style: whole ? `background-image:${fill};background-size:${len}% 100%;background-repeat:no-repeat` : '' }, nm, cols.map(c => cells[c[0]]));
+  });
+  return [h('div', { class: 'pre' }, ...pre, ...sm), h('div', { class: 'sep' }),
+    h('div', { class: 'scroll', style: 'max-height:15em;overflow:auto' }, h('table', {}, ST.edit ? h('thead', {}, h('tr', {}, h('th', {}, nameH), cols.map(c => h('th', { style: 'text-align:right' }, c[0])))) : null, h('tbody', {}, trs)))];
+}
+function dmHud() {
+  if (!modVis('DamageMeter')) return hiddenNote('DamageMeter (damage is not counted while hidden)');
+  if (!ST.edit && DM.nodmg && !DM.showEmpty) return muted('(The meter is hidden: no damage and "Show when no damage" is off.)');
+  const tabs = ST.edit ? h('div', { class: 'tabs' }, ['Types', 'Skills', 'Pets', 'Taken'].map(t => h('span', { class: 'tab', 'aria-selected': t === DM.tab, onclick: () => { DM.tab = t; refreshAll(); } }, t))) : null;
+  return h('div', { class: 'win', style: `--alpha:${DM.bg};font-size:${DM.font}px;max-width:100%;width:100%` },
+    ST.edit ? h('div', { class: 'title' }, h('span', {}, 'DamageMeter')) : null, tabs, h('div', { class: 'body' }, ...dmTab()));
+}
+function dmSettings() {
+  const cb = () => refreshAll();
+  const dis = !DM.cPct;
+  const d = dyn(() => h('div', { class: 'body' },
+    sld('Auto-reset after (s, 0 = off)', DM, 'reset', 0, 120, 1, null, null, 18), chk('Keep last fight (freeze instead of clearing)', DM, 'keep'),
+    row(btn('Reset stats', () => {}), btn('Reset position', () => {})),
+    sld('Font size (px)', DM, 'font', 10, 32, 1, null, cb, 18), sld('Background opacity', DM, 'bg', 0, 1, .01, v => v.toFixed(2), cb, 18),
+    combo('Bar mode', DM, 'barMode', ['Whole row', '% cell only'], cb, 14, !DM.cPct), combo('Bar scale', DM, 'barScale', ['Leader = 100%', 'Share of total'], cb, 14),
+    sld('Bar opacity (%)', DM, 'bar', 15, 70, 1, null, cb, 18), muted('Bar colors: host window -> Colors tab'),
+    chk('Show when no damage', DM, 'showEmpty', cb),
+    row(h('span', {}, 'Columns:'), chk('DPS', DM, 'cDps', cb), chk('Peak', DM, 'cPeak', cb), chk('Total', DM, 'cTotal', cb), chk('Best', DM, 'cBest', cb), chk('%', DM, 'cPct', () => { d.r(); cb(); })),
+    chk('Count damage after mitigation', DM, 'mit'), chk('Icons', DM, 'icons', cb), keyRow('Next tab key', DM, 'key')));
+  return d;
+}
+function buildMeter() {
+  const bar = demoBar(h('label', {}, h('input', { type: 'checkbox', onchange: e => { DM.nodmg = e.target.checked; refreshAll(); } }), ' No damage yet'));
+  $('page-meter').append(h('p', { class: 'note' }, 'DamageMeter: flat settings list (no sub-tabs) and the meter window. With Edit mode on (F8 open) the window has a title bar, tabs and a table header; with it off the meter is a locked compact view showing only the selected tab (F7 cycles tabs).'), bar,
+    h('div', { class: 'grid', style: 'margin-top:12px' }, cellOf('F8 > DamageMeter tab', hostWin('DamageMeter', dmSettings())), cellOf('Meter window', hud(dmHud))));
+}
+/* ====================== Teleport ====================== */
+const TP = { dbl: true, close: true, confirm: true, key: 'F6', op: .92, open: true, sel: null, search: '', ren: null, del: null, status: '', msg: '', nid: 10, nn: 0,
+  pts: [{ id: 1, n: "Devil's Crossing", x: 1242, y: 118, z: 2310 }, { id: 2, n: 'Homestead', x: 905, y: 96, z: 1544 }, { id: 3, n: 'Fort Ikon', x: 3120, y: 140, z: 870 },
+    { id: 4, n: 'Burrwitch Outskirts', x: 1890, y: 77, z: 3350 }, { id: 5, n: 'Rotting Croplands', x: 2455, y: 101, z: 2012 }] };
+const TPLOC = ["Cronley's Hideout", "Smuggler's Pass", 'Steelcrest Hold', 'Old Arkovia'];
+let TPWIN = null, TPL = null, TPB = null, TPM = null;
+function tpSay(s) { TP.status = s; TP.msg = s; TPB && TPB.r(); TPM && TPM.r(); }
+function tpTeleport(p) { tpSay('Teleporting to ' + p.n); if (TP.close) { TP.open = false; TPWIN.r(); } }
+function tpList() {
+  const q = TP.search.trim().toLowerCase(), pts = TP.pts.filter(p => p.n.toLowerCase().includes(q));
+  return h('div', { class: 'tp-list', style: 'max-height:16em' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'x, y, z'))),
+    h('tbody', {}, pts.map(p => {
+      const nm = TP.ren === p.id ? (() => {
+        const i = h('input', { type: 'text', value: p.n, style: 'width:100%' }); let done = false;
+        i.onkeydown = e => { if (e.key === 'Enter') { done = true; p.n = i.value.trim() || p.n; TP.ren = null; tpSay('Saved ' + p.n); TPL.r(); } else if (e.key === 'Escape') { done = true; TP.ren = null; TPL.r(); } };
+        i.onblur = () => { if (!done) { TP.ren = null; TPL.r(); } };
+        setTimeout(() => { i.focus(); i.select(); }, 0); return i;
+      })() : p.n;
+      return h('tr', { class: p.id === TP.sel ? 'sel' : '', 'data-id': p.id, tabindex: 0,
+        onclick: () => { if (TP.sel !== p.id) { TP.sel = p.id; TP.del = null; TPL.r(); TPB.r(); } },
+        ondblclick: () => { if (TP.dbl && TP.ren !== p.id) tpTeleport(p); } },
+        h('td', {}, nm), h('td', { class: 'tp-xyz' }, `${p.x}, ${p.y}, ${p.z}`));
+    }))));
+}
+function tpBottom() {
+  const p = TP.pts.find(x => x.id === TP.sel), no = !p;
+  return h('div', { style: 'display:grid;gap:6px' },
+    row(btn('Teleport', () => tpTeleport(p), no), btn('Rename', () => { TP.ren = p.id; TPL.r(); }, no),
+      btn('Delete', () => { if (TP.confirm) { TP.del = p.id; TPB.r(); } else { TP.pts = TP.pts.filter(x => x !== p); TP.sel = null; tpSay('Deleted ' + p.n); TPL.r(); } }, no)),
+    TP.del && p ? row(h('span', {}, `Delete ${p.n}?`), btn('Yes', () => { TP.pts = TP.pts.filter(x => x !== p); TP.sel = null; TP.del = null; tpSay('Deleted ' + p.n); TPL.r(); }), btn('No', () => { TP.del = null; TPB.r(); }))
+      : h('div', { class: 'tp-status' }, TP.status));
+}
+function tpWindow() {
+  if (!modVis('Teleport')) return hiddenNote('Teleport');
+  if (!TP.open) return h('div', { class: 'tp-closed' }, `The Teleport window is closed. Open it with ${TP.key || 'the button in settings'}.`);
+  TPL = dyn(tpList); TPB = dyn(tpBottom);
+  const s = h('input', { type: 'text', placeholder: 'Search', value: TP.search, style: 'flex:1 1 8em' });
+  s.oninput = () => { TP.search = s.value; TPL.r(); };
+  return h('div', { class: 'win', style: `--alpha:${TP.op}` },
+    h('div', { class: 'title' }, h('span', {}, 'Teleport'), h('span', { class: 'x', style: 'cursor:pointer', onclick: () => { TP.open = false; TPWIN.r(); } }, '×')),
+    h('div', { class: 'body' }, row(s,
+      btn('Add current', () => {
+        const nm = TPLOC.find(l => !TP.pts.some(p => p.n === l)) || 'New point ' + (++TP.nn);
+        const p = { id: ++TP.nid, n: nm, x: 800 + TP.nid * 137 % 2500, y: 90 + TP.nid % 40, z: 700 + TP.nid * 211 % 2800 };
+        TP.pts.push(p); TP.sel = p.id; TP.search = ''; TP.ren = p.id; TP.del = null; tpSay('Saved ' + nm); TPWIN.r();
+      }), btn('Reload', () => tpSay(`Loaded ${TP.pts.length} point(s)`))), TPL, TPB));
+}
+function tpSettings() {
+  TPM = dyn(() => TP.msg ? muted(TP.msg) : null);
+  return h('div', { class: 'body' }, row(btn('Open / close window', () => { TP.open = !TP.open; TPWIN.r(); })),
+    chk('Double click to teleport', TP, 'dbl'), chk('Close window after teleport', TP, 'close'), chk('Confirm before delete', TP, 'confirm'),
+    keyRow('Open window', TP, 'key'), sld('Window opacity', TP, 'op', .3, 1, .01, v => v.toFixed(2), () => TPWIN.r(), 14),
+    sepT('Import'),
+    row(btn('Import from Grim Internals / DPYes', () => {
+      [['Dread Rock', 3400, 110, 1200], ['Gloomwald', 2210, 95, 4100], ['Port Valbury', 640, 60, 3800]].forEach(([n, x, y, z]) => TP.pts.push({ id: ++TP.nid, n, x, y, z }));
+      tpSay('Imported 3, skipped 1'); TPWIN.r();
+    })),
+    muted('Reads GrimInternals_TeleportList.txt from the game folder (never modified).'),
+    muted('Points are stored in x64\\plugins\\GrimSwissKnife\\mods\\Teleport\\points.txt'),
+    TPM);
+}
+function buildTeleport() {
+  TPWIN = hud(tpWindow);
+  $('page-teleport').append(h('p', { class: 'note' }, 'Teleport: settings tab and the point list window (F6 or the button). Click selects, double click teleports (if enabled), Add current starts an inline rename, Delete asks inline.'),
+    h('div', { class: 'grid', style: 'margin-top:12px' }, cellOf('F8 > Teleport tab', hostWin('Teleport', tpSettings())), cellOf('Teleport window', TPWIN)));
+}
+
+/* ====================== BuffTracker ====================== */
+const SRC = { skill: { l: 'Own skills', t: 'skill', c: '#5AB0FF' }, devo: { l: 'Devotions', t: 'devo.', c: '#B08CFF' }, item: { l: 'Items', t: 'item', c: '#FF9F43' },
+  summ: { l: 'Summons', t: 'summ.', c: '#2DD4BF' }, pet: { l: 'Pets & allies', t: 'pet', c: '#7DDC5A' }, enemy: { l: 'Enemies', t: 'enemy', c: '#FFD23F' } };
+const WINS = ['Buffs', 'Debuffs', 'Auras', 'Cooldowns'];
+const CCK = ['Stunned', 'Frozen', 'Knocked down', 'Asleep', 'Trapped', 'Immobilized'];
+const BT = { win: {}, scale: 100, bgop: 100, keep: 3, icons: true, cdmin: 1.5, hid: {}, rem: { 1: true, 9: true }, blink: 3, tpF: false, tpB: true, tpT: true, srcc: {},
+  cc: { show: true, frame: true, bg: true, text: true, time: true, blink: true, title: false, size: 220, op: 100, snd: true, file: 'alert 1', vol: 100, pause: 1, kinds: {} },
+  jf: { Buffs: true, Debuffs: true, Auras: true, Cooldowns: true, Control: true }, js: '', jpause: false, ccDemo: 'none', ccTest: 0 };
+WINS.forEach(w => BT.win[w] = { show: true, title: true, dir: 'Grow down', col: '#ECEFF4', limit: 10 });
+Object.keys(SRC).forEach(k => BT.srcc[k] = { f: SRC[k].c, b: SRC[k].c, t: '#101418' });
+const CCC = { Stunned: '#FF4D4D', Frozen: '#5AB0FF', 'Knocked down': '#FF9F43', Asleep: '#B08CFF', Trapped: '#7DDC5A', Immobilized: '#FFD23F' };
+CCK.forEach(k => BT.cc.kinds[k] = { show: k !== 'Immobilized', f: CCC[k], b: CCC[k], t: '#101418' });
+const EFF = [
+  { id: 1, n: "Mogdrogen's Pact", src: 'skill', cat: 'buff', tot: 16, gap: 6, off: 0, st: [['O', '+20% Fire Damage'], ['Y', '+15% Offensive Ability']] },
+  { id: 2, n: "Menhir's Will", src: 'skill', cat: 'buff', tot: 12, gap: 8, off: 5, st: [['W', '+300 Armor'], ['B', '+10% Block Chance']] },
+  { id: 3, n: 'Battle Cry', src: 'skill', cat: 'buff', tot: 20, gap: 4, off: 2, st: [['X', '+12% Attack Speed']] },
+  { id: 4, n: 'Savagery', src: 'skill', cat: 'buff', tot: 0, gap: 0, off: 0, st: [['K', '+15% Physical Damage']] },
+  { id: 5, n: 'Blind Fury', src: 'devo', cat: 'buff', tot: 8, gap: 12, off: 3, st: [['R', '+25% Pierce Damage']] },
+  { id: 6, n: "Rhowan's Crown", src: 'devo', cat: 'buff', tot: 15, gap: 10, off: 1, st: [['F', '+20 Spirit']] },
+  { id: 7, n: 'Storm Spirit', src: 'item', cat: 'buff', tot: 6, gap: 10, off: 4, st: [['Z', '+30% Lightning Damage']] },
+  { id: 8, n: 'Raise Skeletons', src: 'summ', cat: 'buff', tot: 0, gap: 0, off: 0, count: 3 },
+  { id: 9, n: 'Summon Hellhound', src: 'summ', cat: 'buff', tot: 30, gap: 8, off: 6 },
+  { id: 10, n: 'Wendigo Totem', src: 'pet', cat: 'buff', tot: 25, gap: 5, off: 8 },
+  { id: 11, n: 'Slow', src: 'enemy', cat: 'debuff', tot: 4, gap: 9, off: 0, st: [['R', '-30% Movement Speed']] },
+  { id: 12, n: 'Sunder', src: 'enemy', cat: 'debuff', tot: 9, gap: 7, off: 3, st: [['R', '-15% Poison & Acid Resistance']] },
+  { id: 13, n: 'Curse of Frailty', src: 'enemy', cat: 'debuff', tot: 12, gap: 10, off: 6, st: [['R', '-25% Fire Resistance'], ['R', '-25% Cold Resistance']] },
+  { id: 14, n: 'Chill', src: 'enemy', cat: 'debuff', tot: 3.5, gap: 8, off: 1, st: [['R', '-20% Attack Speed']] },
+  { id: 15, n: 'Presence of Virtue', src: 'skill', cat: 'aura', tot: 0, gap: 0, off: 0, st: [['G', '+10% Resistance to all damage']] },
+  { id: 16, n: 'Word of Renewal', src: 'skill', cat: 'aura', tot: 0, gap: 0, off: 0 },
+  { id: 17, n: 'Veil of Shadow', src: 'item', cat: 'aura', tot: 0, gap: 0, off: 0 },
+  { id: 18, n: 'Blitz', src: 'skill', cat: 'cd', tot: 8, gap: 6, off: 2 },
+  { id: 19, n: 'Doom Bolt', src: 'skill', cat: 'cd', tot: 4, gap: 5, off: 0 },
+  { id: 20, n: 'Ring of Steel', src: 'skill', cat: 'cd', tot: 62, gap: 3, off: 10 },
+  { id: 21, n: 'Blade Burst', src: 'skill', cat: 'cd', tot: 6, gap: 6, off: 7 },
+  { id: 22, n: 'Fire Strike', src: 'skill', cat: 'cd', tot: 0.8, gap: 2, off: 0 },
+];
+const CATW = { Buffs: 'buff', Debuffs: 'debuff', Auras: 'aura', Cooldowns: 'cd' };
+const FILL = { Buffs: '#4AA3DF', Debuffs: '#E0584C', Auras: '#8A90A0', Cooldowns: '#8A90A0' };
+const tfmt = s => s < 10 ? s.toFixed(1) : s < 60 ? String(Math.round(s)) : `${Math.floor(s / 60)}:${pad2(Math.round(s % 60))}`;
+function effState(e, t) {
+  if (!e.tot) return { on: true, rem: 0, tot: 0 };
+  const x = (t + e.off) % (e.tot + e.gap);
+  return x < e.tot ? { on: true, rem: e.tot - x, tot: e.tot } : { on: false, since: x - e.tot };
+}
+function chip(k) {
+  if (!BT.tpF && !BT.tpB && !BT.tpT) return null;
+  const c = BT.srcc[k];
+  return h('span', { class: 'bt-tag' + (BT.tpT ? '' : ' blk'), style: `--tt:${c.t};--tb:${BT.tpB ? c.b : 'transparent'};--tf:${BT.tpF ? c.f : 'transparent'}` }, BT.tpT ? SRC[k].t : '');
+}
+function icon(e) {
+  const c = BT.srcc[e.src].b;
+  return BT.icons ? h('span', { class: 'bt-ico', style: `--bt-c:${c};background:radial-gradient(circle at 35% 30%, ${c}, color-mix(in srgb, ${c} 30%, #000))` })
+    : h('span', { class: 'bt-ico', style: `--bt-c:${c}` }, e.n[0]);
+}
+function btRow(win, e, s, kind) {
+  const op = BT.bgop / 100; const w = BT.win[win];
+  const cls = 'bt-row' + (kind === 'ended' ? ' ended' : '') + (kind === 'missing' ? ' missing' : '');
+  const blink = kind === 'missing' && s.since < BT.keep + BT.blink;
+  let time = '', fill = null;
+  if (kind === 'on' && e.tot) { time = tfmt(s.rem); fill = h('div', { class: 'bt-fill', style: `width:${s.rem / s.tot * 100}%;background:${alpha(FILL[win], .4)}` }); }
+  if (kind === 'ended') time = '0';
+  if (kind === 'missing') time = 'missing';
+  return h('div', { class: cls + (blink ? ' blink' : ''), 'data-eff': e.id, style: `--bt-src:${BT.srcc[e.src].b};background:rgba(18,20,26,${.55 * op})` }, fill,
+    h('div', { class: 'bt-in' }, icon(e), h('span', { class: 'bt-nm', style: `--bt-nm:${w.col}` }, e.n), e.count > 1 && kind === 'on' ? h('span', { class: 'bt-st' }, 'x' + e.count) : null, chip(e.src),
+      h('span', { class: 'bt-time', style: kind === 'missing' ? 'color:var(--dim)' : '' }, time)));
+}
+function btWin(win, t) {
+  const w = BT.win[win]; if (!w.show) return null;
+  const cat = CATW[win], hid = BT.hid;
+  const on = [], ended = [], miss = [];
+  for (const e of EFF) {
+    if (e.cat !== cat || hid[e.id]) continue;
+    if (cat === 'cd' && e.tot < BT.cdmin) continue;
+    const s = effState(e, t);
+    if (s.on) on.push([e, s]);
+    else if (BT.keep > 0 && s.since < BT.keep && (cat !== 'aura' || e.src === 'pet')) ended.push([e, s]);
+    else if (BT.rem[e.id] && cat === 'buff') miss.push([e, s]);
+  }
+  on.sort((a, b) => (a[1].tot ? 0 : 1) - (b[1].tot ? 0 : 1) || (a[1].tot ? a[1].rem - b[1].rem : a[0].n.localeCompare(b[0].n)));
+  ended.sort((a, b) => b[1].since - a[1].since); miss.sort((a, b) => a[0].n.localeCompare(b[0].n));
+  let list = [...on.map(x => [...x, 'on']), ...ended.map(x => [...x, 'ended']), ...miss.map(x => [...x, 'missing'])], more = 0;
+  const lim = w.limit;
+  if (lim > 0 && list.length > lim) {
+    const act = on.length + miss.length; list = list.slice(0, lim - 1);
+    more = Math.max(0, act - list.filter(x => x[2] !== 'ended').length);
+  }
+  const cap = lim || Math.max(10, list.length);
+  const up = w.dir === 'Grow up';
+  const rows = list.map(([e, s, k]) => btRow(win, e, s, k));
+  if (up) rows.reverse();
+  const moreEl = more ? h('div', { class: 'bt-more muted' }, `+${more} more`) : null;
+  const style = `font-size:${ST.fsize * BT.scale / 100}px;border:0;background:none;` + (ST.edit ? 'outline:1px solid rgb(110 190 250 / .55);' : '');
+  return h('div', { class: 'win bt-hud', style },
+    (w.title || ST.edit) ? h('div', { class: 'title bt-title' }, h('span', {}, win), h('span', { class: 'bt-cnt' }, String(on.length + miss.length))) : null,
+    h('div', { class: 'bt-list', style: `min-height:calc(${cap} * (1.5em + 4px) + .7em);${up ? 'justify-content:flex-end' : ''}` }, ...(up ? [moreEl, ...rows] : [...rows, moreEl])));
+}
+function ccActive(now) {
+  const k = BT.ccTest > now ? 'Stunned' : BT.ccDemo; if (k === 'none') return null; return BT.cc.kinds[k].show ? k : null;
+}
+function ccChip(k, small, label) {
+  const c = BT.cc, kd = c.kinds[k];
+  const txt = c.text ? (label ?? k) : (label != null ? label.replace(/^\D+/, '') : '0.0');
+  return h('span', { class: 'bt-cc-lbl' + (!small && c.blink ? ' blink' : ''), style: `--tt:${kd.t};--tb:${c.bg ? kd.b : 'transparent'};--tf:${c.frame ? kd.f : 'transparent'};${small ? '' : `font-size:${ST.fsize * BT.scale / 100 * c.size / 100}px;opacity:${c.op / 100}`}${c.text ? '' : ';color:' + kd.b}` }, txt);
+}
+function btPlate(now) {
+  const c = BT.cc; if (!c.show) return null;
+  const k = ccActive(now);
+  if (!k && !ST.edit) return null;
+  const kk = k || 'Stunned';
+  const lbl = kk === 'Trapped' && c.time ? 'Trapped 4.2' : kk;
+  return h('div', { class: 'win bt-hud bt-cc', style: `border:0;background:none;${ST.edit ? 'outline:1px solid rgb(110 190 250 / .55);' : ''}` },
+    (c.title || ST.edit) ? h('div', { class: 'title bt-title' }, h('span', {}, 'Control alert')) : null,
+    h('div', { class: 'bt-cc-box', style: k ? '' : 'opacity:.5' }, ccChip(kk, false, lbl)));
+}
+function btHuds() {
+  if (!modVis('BuffTracker')) return hiddenNote('BuffTracker');
+  const t = performance.now() / 1000;
+  return h('div', { class: 'bt-huds' }, ...WINS.map(w => btWin(w, t)), btPlate(Date.now()));
+}
+/* hover tooltip (global) */
+function showTip(id, x, y) {
+  const tip = $('bt-tip'), e = EFF.find(v => v.id === +id);
+  if (!e) { tip.hidden = true; return; }
+  const wn = { buff: 'Buffs', debuff: 'Debuffs', aura: 'Auras', cd: 'Cooldowns' }[e.cat];
+  tip.replaceChildren(h('b', { style: `color:${BT.win[wn].col}` }, e.n), h('div', { class: 'bt-tip-src' }, 'Source: ' + SRC[e.src].t),
+    ...(e.st ? [h('div', { style: 'height:.5em' }), ...e.st.map(([l, tx]) => h('div', { style: 'color:' + gc(l) }, tx))] : []));
+  tip.hidden = false; tip.style.left = Math.max(4, Math.min(x + 14, innerWidth - tip.offsetWidth - 8)) + 'px'; tip.style.top = Math.max(4, Math.min(y + 14, innerHeight - tip.offsetHeight - 8)) + 'px';
+}
+document.addEventListener('mousemove', ev => {
+  const el = ev.target.closest && ev.target.closest('[data-eff]');
+  if (el && ST.page === 'buffs' && (ST.edit || !el.classList.contains('bt-row'))) showTip(el.dataset.eff, ev.clientX, ev.clientY); else $('bt-tip').hidden = true;
+});
+let BTH = null;
+function btTick() { if (ST.page === 'buffs' && BTH) BTH.r(); }
+/* settings tabs */
+function effListTab(remind) {
+  const map = remind ? BT.rem : BT.hid, q = { s: '' };
+  const pool = EFF.filter(e => !remind || e.cat === 'buff');
+  let foot = null;
+  const list = dyn(() => {
+    const items = pool.filter(e => e.n.toLowerCase().includes(q.s.toLowerCase())), out = [];
+    for (const k of Object.keys(SRC)) {
+      const g = items.filter(e => e.src === k).sort((a, b) => (map[b.id] ? 1 : 0) - (map[a.id] ? 1 : 0) || a.n.toLowerCase().localeCompare(b.n.toLowerCase()));
+      if (!g.length) continue;
+      out.push(h('div', { class: 'bt-gh', style: 'color:#6EBEFA;border:0' }, SRC[k].l));
+      for (const e of g) {
+        const i = h('input', { type: 'checkbox', class: 'tp-cb', checked: !!map[e.id] }); i.onchange = () => { map[e.id] = i.checked; list.r(); foot.r(); refreshAll(); };
+        out.push(h('label', { class: 'tp-opt', 'data-eff': e.id }, i, h('span', { class: 'chk' }), icon(e), h('span', {}, e.n), chip(e.src)));
+      }
+    }
+    return h('div', { class: 'bt-lst', style: 'max-height:18em' }, out.length ? out : '-');
+  });
+  foot = dyn(() => row(h('span', { class: 'muted' }, `Checked: ${pool.filter(e => map[e.id]).length} of ${pool.length}`), btn('Clear all', () => { pool.forEach(e => delete map[e.id]); list.r(); foot.r(); refreshAll(); })));
+  const si = h('input', { type: 'text', placeholder: 'Search', style: 'width:100%' }); si.oninput = () => { q.s = si.value; list.r(); };
+  return [...(remind ? [muted('A checked buff or pet stays as a grey row while it is not active'), sld('Blink when it goes missing, s', BT, 'blink', 0, 10, 1, null, refreshAll, 12)]
+    : [muted('Checked effects are not shown'), muted('Own effects are listed from the character right away; effects from enemies and allies are added once seen.')]), si, list, foot];
+}
+function btJournal() {
+  const J = [['12:46:30', 'Control', 1, 'Stunned', 0, 0], ['12:46:28', 'Control', 0, 'Stunned', 0, 1.8], ['12:46:12', 'Debuffs', 0, 'Slow', 11, 4], ['12:46:08', 'Debuffs', 1, 'Slow', 11, 0],
+    ['12:45:51', 'Cooldowns', 0, 'Blitz', 18, 8.1], ['12:45:43', 'Cooldowns', 1, 'Blitz', 18, 0], ['12:45:30', 'Buffs', 0, 'Battle Cry', 3, 20], ['12:45:10', 'Buffs', 1, 'Battle Cry', 3, 0],
+    ['12:45:02', 'Debuffs', 1, 'Curse of Frailty', 13, 0], ['12:44:55', 'Auras', 1, 'Presence of Virtue', 15, 0], ['12:44:51', 'Buffs', 1, "Mogdrogen's Pact", 1, 0], ['12:44:40', 'Buffs', 0, 'Blind Fury', 5, 8]];
+  const st = { list: J.slice() };
+  const cat1 = { Buffs: 'buff', Debuffs: 'debuff', Auras: 'aura', Cooldowns: 'cooldown' };
+  const tbl = dyn(() => {
+    const rows = st.list.filter(r => BT.jf[r[1]] && r[3].toLowerCase().includes(BT.js.toLowerCase()));
+    return h('div', { style: 'display:grid;gap:6px' }, h('div', { class: 'bt-j', style: 'max-height:18em' }, h('table', {}, h('tbody', {}, rows.map(r => {
+      const cc = r[1] === 'Control', ev = cc ? (r[2] ? 'control' : 'control ended') : (r[2] ? '+ ' + cat1[r[1]] : '− ' + cat1[r[1]]);
+      const e = EFF.find(x => x.id === r[4]);
+      return h('tr', {}, h('td', { class: 'bt-j-t', style: 'width:5.5em' }, r[0]), h('td', { class: cc ? 'bt-j-cc' : r[2] ? 'bt-j-on' : 'bt-j-off', style: 'width:8em' }, ev),
+        h('td', { class: 'bt-j-n', 'data-eff': cc ? null : r[4] }, cc ? r[3] : [icon(e), r[3], ' ', chip(e.src)]), h('td', { class: 'bt-j-d', style: 'width:7em' }, !r[2] && r[5] ? `lasted ${r[5].toFixed(1)}s` : ''));
+    })))), row(h('span', { class: 'muted' }, `events: ${rows.length}`), chk('Pause journal', BT, 'jpause'), btn('Clear journal', () => { st.list = []; tbl.r(); })));
+  });
+  const si = h('input', { type: 'text', placeholder: 'Search', style: 'width:100%' }); si.oninput = () => { BT.js = si.value; tbl.r(); };
+  return [muted('What appeared on the character and when it ended. Hover a name to see what the effect does.'),
+    h('div', { class: 'bt-j-f' }, ['Buffs', 'Debuffs', 'Auras', 'Cooldowns', 'Control'].map(k => chk(k, BT.jf, k, () => tbl.r()))), si, tbl];
+}
+function btSettings() {
+  const cb = refreshAll;
+  const items = [
+    ['Windows', () => [h('div', { class: 'muted' }, 'Windows can be dragged while this settings window is open.'),
+      ...WINS.map(wn => { const w = BT.win[wn]; return h('div', { style: 'display:grid;gap:6px' }, sepT(wn),
+        row(chk('Show', w, 'show', cb), chk('Title', w, 'title', cb), sel(w, 'dir', ['Grow down', 'Grow up'], cb, 'width:7em'), csq(w, 'col', cb), h('span', {}, 'Name color')),
+        sld('Row limit (0 = no limit)', w, 'limit', 0, 20, 1, null, cb, 12)); }),
+      sepT('All windows'), sld('Scale (%)', BT, 'scale', 50, 200, 1, null, cb, 12), sld('Background opacity (%)', BT, 'bgop', 0, 100, 1, null, cb, 12),
+      sld('Keep ended rows, s (0 = off)', BT, 'keep', 0, 10, 1, null, cb, 12), chk('Skill icons', BT, 'icons', cb),
+      sld('Hide cooldowns shorter than, s', BT, 'cdmin', .1, 5, .1, v => v.toFixed(1), cb, 12), row(btn('Reset positions', () => {}))]],
+    ['Hidden effects', () => effListTab(false)],
+    ['Remind when missing', () => effListTab(true)],
+    ['Colors and tags', () => {
+      const t = dyn(() => h('table', { class: 'bt-tt' }, h('thead', {}, h('tr', {}, ['Source', 'Frame', 'Background', 'Text'].map(x => h('th', {}, x)))),
+        h('tbody', {}, Object.keys(SRC).map(k => h('tr', {}, h('td', {}, SRC[k].l), h('td', {}, csq(BT.srcc[k], 'f', cb)), h('td', {}, csq(BT.srcc[k], 'b', cb)), h('td', {}, csq(BT.srcc[k], 't', cb)))))));
+      return [h('div', {}, 'Source tag parts'), row(chk('Frame', BT, 'tpF', cb), chk('Background', BT, 'tpB', cb), chk('Text', BT, 'tpT', cb)), t,
+        row(btn('Reset colors', () => { Object.keys(SRC).forEach(k => BT.srcc[k] = { f: SRC[k].c, b: SRC[k].c, t: '#101418' }); t.r(); cb(); }))];
+    }],
+    ['Control alert', () => {
+      const c = BT.cc;
+      const kt = dyn(() => h('table', { class: 'bt-tt' }, h('thead', {}, h('tr', {}, ['Kind', 'Show', 'Preview', 'Frame', 'Background', 'Text'].map(x => h('th', {}, x)))),
+        h('tbody', {}, CCK.map(k => { const kd = c.kinds[k]; return h('tr', {}, h('td', {}, k), h('td', {}, chk('', kd, 'show', cb)), h('td', {}, ccChip(k, true)), h('td', {}, csq(kd, 'f', () => { kt.r(); cb(); })), h('td', {}, csq(kd, 'b', () => { kt.r(); cb(); })), h('td', {}, csq(kd, 't', () => { kt.r(); cb(); }))); }))));
+      const rr = () => { kt.r(); cb(); };
+      return [chk('Show control alert', c, 'show', cb), sepT('Appearance'), row(chk('Frame', c, 'frame', rr), chk('Background', c, 'bg', rr), chk('Text', c, 'text', rr)),
+        row(chk('Show remaining time', c, 'time', cb), chk('Blink', c, 'blink', cb), chk('Window title', c, 'title', cb)),
+        sld('Size', c, 'size', 100, 400, 1, v => v + '%', cb, 12), sld('Opacity', c, 'op', 20, 100, 1, v => v + '%', cb, 12), kt,
+        sepT('Sound'), chk('Play sound', c, 'snd'), combo('Sound file', c, 'file', ['alert 1', 'alert 2', 'chime'], null, 12), sld('Volume', c, 'vol', 0, 200, 1, v => v + '%', null, 14),
+        sld('Pause between sounds, s', c, 'pause', 0, 10, .5, v => v.toFixed(1), null, 12),
+        row(btn('Test', () => { BT.ccTest = Date.now() + 2000; cb(); setTimeout(cb, 2100); }), btn('Reset colors', () => { CCK.forEach(k => Object.assign(c.kinds[k], { f: CCC[k], b: CCC[k], t: '#101418' })); kt.r(); cb(); }))];
+    }],
+    ['Journal', () => btJournal()],
+  ];
+  return tabbed('bt', items);
+}
+function buildBuffs() {
+  BTH = hud(btHuds);
+  const bar = demoBar(dsel('Control state', [['none', 'None'], ...CCK.map(k => [k, k])], BT.ccDemo, v => { BT.ccDemo = v; refreshAll(); }));
+  $('page-buffs').append(h('p', { class: 'note' }, 'BuffTracker: four narrow windows (Buffs, Debuffs, Auras, Cooldowns) plus the control alert plate. Timers run live. With Edit mode on the windows get a title and an outline, and hovering a row shows the effect tooltip.'), bar,
+    h('div', { style: 'margin-top:12px;display:grid;gap:16px' }, cellOf('F8 > BuffTracker tab', hostWin('BuffTracker', btSettings())), cellOf('Game screen', BTH)));
+  setInterval(btTick, 250);
+}
+/* ====================== LootFilter ====================== */
+const RAR = { Common: '#FFFFFF', Magic: '#FFDE45', Rare: '#5FE05F', Epic: '#5AA0FF', Legendary: '#B26BFF', 'Monster Infrequent': '#A8D83A', Set: '#2DD4BF', 'Double rare': '#FF8CC8' };
+const RARROW1 = ['Common', 'Magic', 'Rare', 'Epic', 'Legendary'], RARROW2 = ['Monster Infrequent', 'Set', 'Double rare'];
+const ITYPES = [
+  ['Weapons', [['One-handed', ['Axe', 'Mace', 'Sword', 'Dagger', 'Scepter', 'Pistol']], ['Two-handed', ['Axe', 'Mace', 'Sword', 'Staff / Spear', 'Rifle / Crossbow']]]],
+  ['Off-hand', [[null, ['Caster Off-Hand', 'Shield']]]],
+  ['Armor', [[null, ['Head', 'Shoulders', 'Chest', 'Hands', 'Legs', 'Feet', 'Waist']]]],
+  ['Accessories', [[null, ['Ring', 'Amulet', 'Medal']]]],
+  ['Other', [[null, ['Component', 'Relic', 'Quest item', 'Potion', 'Iron bits']]]],
+].map(([g, subs]) => ({ g, subs: subs.map(([s, l]) => ({ s, l: l.map(n => ({ n, key: s ? s + ' ' + n : n })) })) }));
+const ITALL = ITYPES.flatMap(g => g.subs.flatMap(s => s.l.map(x => x.key)));
+const ITGROUP = g => g.subs.flatMap(s => s.l.map(x => x.key));
+const T10 = ['Physical', 'Pierce', 'Fire', 'Cold', 'Lightning', 'Acid', 'Vitality', 'Aether', 'Chaos', 'Elemental'];
+const R11 = ['Physical', 'Pierce', 'Bleeding', 'Fire', 'Cold', 'Lightning', 'Poison & Acid', 'Vitality', 'Aether', 'Chaos', 'Elemental'];
+const DOT8 = ['Bleeding Damage', 'Internal Trauma', 'Burn Damage', 'Frostburn Damage', 'Electrocute Damage', 'Poison Damage', 'Vitality Decay', 'Elemental Blaze'];
+const RDOT = ['Bleeding', 'Internal Trauma', 'Burn', 'Frostburn', 'Electrocute', 'Poison', 'Vitality Decay'];
+const STATG = [
+  ['Resistances', [...R11.map(t => t + ' Resistance'), ...['Stun', 'Freeze', 'Petrify', 'Entrapment', 'Knockdown', 'Sleep', 'Taunt', 'Mind Control', 'Fear', 'Confusion'].map(t => t + ' Resistance'),
+    'Skill Disruption Protection', 'Slow Resistance', 'Reflected Damage Reduction', 'Life Leech Resistance', 'Energy Leech Resistance', 'Life Reduction Resistance', 'Energy Burn Resistance',
+    ...R11.slice(0, 10).map(t => `Max ${t} Resistance`)]],
+  ['Damage', [...T10.map(t => t + ' Damage'), ...T10.map(t => `% ${t} Damage`), '% All Damage', '% Crit Damage', ...DOT8, ...DOT8.slice(0, 7).map(t => '% ' + t)]],
+  ['Retaliation', [...T10.map(t => t + ' Retaliation'), ...RDOT.map(t => t + ' Retaliation'), ...T10.map(t => `% ${t} Retaliation`), ...RDOT.map(t => `% ${t} Retaliation`)]],
+  ['Attributes', ['Cunning', 'Physique', 'Spirit', '% Cunning', '% Physique', '% Spirit']],
+  ['Health and energy', ['Health', '% Health', '% Total Health', 'Energy', '% Energy', 'Health Regeneration', '% Health Regeneration', 'Energy Regeneration', '% Energy Regeneration', 'Energy Absorbed from Enemy Spells', '% Healing Effects']],
+  ['Abilities', ['Offensive Ability', '% Offensive Ability', 'Defensive Ability', '% Defensive Ability']],
+  ['Speed', ['Attack Speed', 'Casting Speed', 'Movement Speed', 'Total Speed']],
+  ['Armor and block', ['Armor', 'Bonus Armor', '% Armor', '% Armor Absorption', 'Block Chance', 'Damage Blocked', '% Shield Damage Blocked', '% Shield Recovery Time']],
+  ['Skills', ['+N to all skills', '+N to a skill']],
+  ['Other', ['Attack Damage converted to Health', '% Experience Gained']],
+];
+const AFFIX = [
+  ['Blazing', 'Prefix', 'Magical', 5, 35, '+12% Fire Damage'], ['Frozen', 'Prefix', 'Magical', 5, 35, '+12% Cold Damage'], ['Charged', 'Prefix', 'Magical', 5, 35, '+12% Lightning Damage'],
+  ['Venomous', 'Prefix', 'Magical', 8, 40, '+14% Poison & Acid Damage'], ['Vampiric', 'Prefix', 'Magical', 10, 45, '+10% Vitality Damage'], ['Fortified', 'Prefix', 'Magical', 3, 50, '+80 Armor'],
+  ['Savage', 'Prefix', 'Magical', 3, 50, '+14% Physical Damage'], ['Arcane', 'Prefix', 'Magical', 12, 60, '+30 Spirit'], ['Warding', 'Prefix', 'Magical', 6, 45, '+8% Block Chance'],
+  ['of the Phoenix', 'Suffix', 'Magical', 5, 40, '+14% Fire Resistance'], ['of Frost', 'Suffix', 'Magical', 5, 40, '+14% Cold Resistance'], ['of Lightning', 'Suffix', 'Magical', 5, 40, '+14% Lightning Resistance'],
+  ['of the Viper', 'Suffix', 'Magical', 8, 45, '+14% Poison & Acid Resistance'], ['of Vigor', 'Suffix', 'Magical', 4, 55, '+120 Health'], ['of Swiftness', 'Suffix', 'Magical', 10, 60, '+5% Movement Speed'],
+  ['of Precision', 'Suffix', 'Magical', 7, 50, '+40 Offensive Ability'], ['of the Bear', 'Suffix', 'Magical', 6, 50, '+25 Physique'], ['of Warding', 'Suffix', 'Magical', 12, 60, '+30 Defensive Ability'],
+  ["Dragon's", 'Prefix', 'Rare', 30, 100, '+20% Fire Damage, +5% Attack Speed'], ["Titan's", 'Prefix', 'Rare', 30, 100, '+240 Armor, +40 Physique'], ["Tempest's", 'Prefix', 'Rare', 30, 100, '+22% Lightning Damage, +8% Casting Speed'],
+  ['of Annihilation', 'Suffix', 'Rare', 35, 100, '+18% Physical Damage, +30 Offensive Ability'], ['of the Void', 'Suffix', 'Rare', 35, 100, '+16% Chaos Resistance, +180 Health'], ['of the Colossus', 'Suffix', 'Rare', 35, 100, '+320 Health, +12% Armor'],
+];
+const SOUNDS = ['ding.wav', 'chime.wav', 'horn.wav'];
+const CTYPES = [['rarity', 'Rarity'], ['itemtype', 'Item type'], ['level', 'Level requirement'], ['clevel', 'Character level'], ['text', 'Text contains'], ['affix', 'Affix'], ['mast', 'For my masteries'],
+  ['set', 'Set item'], ['bp', 'Blueprint'], ['lore', 'Lore note'], ['armour', 'Armour'], ['stat', 'Stat'], ['res', 'Resistance count']];
+const CMODE = { set: [['any', 'any'], ['have', 'already have'], ['new', 'do not have yet']], bp: [['any', 'any'], ['known', 'already known'], ['new', 'not known yet']], lore: [['any', 'any'], ['have', 'already have'], ['new', 'do not have yet']] };
+const ARMC = [['none', 'Do not compare'], ['lower', 'Lower than worn in this slot'], ['notlower', 'Not lower than worn in this slot']];
+const MODEL = Object.fromEntries(Object.entries(CMODE).map(([k, v]) => [k, Object.fromEntries(v)]));
+const LF = { vol: 70, auto: false, radius: 20, trig: 'move', combat: 'no', delay: 2.5, cur: 0, status: null, failSave: false, dirty: false, broken: 0, modal: [], ed: null,
+  filters: [
+    { name: 'Default', desc: 'My main loot filter', rules: [
+      { on: true, name: '', hide: false, pick: false, label: '', sound: '', conds: [{ t: 'rarity', v: ['Legendary', 'Epic'] }, { t: 'level', min: '50', max: '' }] },
+      { on: true, name: 'Components', hide: false, pick: true, label: 'Y', sound: 'ding.wav', conds: [{ t: 'itemtype', v: ['Component'] }] },
+      { on: true, name: '', hide: false, pick: false, label: 'I', sound: 'chime.wav', conds: [{ t: 'rarity', v: ['Monster Infrequent'] }, { t: 'stat', mode: 'any', min: '8', sel: ['Fire Resistance', 'Cold Resistance', 'Lightning Resistance'] }] },
+      { on: false, name: '', hide: false, pick: false, label: '', sound: '', conds: [{ t: 'set', v: 'new' }] },
+      { on: true, name: '', hide: true, pick: false, label: '', sound: '', conds: [{ t: 'rarity', v: ['Common'] }, { t: 'clevel', min: '', max: '30' }, { t: 'armour', min: '', max: '', cmp: 'lower' }] },
+      { on: true, name: '', hide: false, pick: false, label: '', sound: '', conds: [{ t: 'itemtype', v: ['Ring', 'Amulet', 'Medal'] }, { t: 'res', n: 3, min: '' }] },
+    ] },
+    { name: 'Endgame', desc: '', rules: [{ on: true, name: '', hide: false, pick: false, label: '', sound: '', conds: [{ t: 'rarity', v: ['Legendary'] }] }] },
+    { name: 'Leveling', desc: 'Show almost everything', rules: [] },
+  ] };
+const curF = () => LF.filters[LF.cur];
+const clone = o => JSON.parse(JSON.stringify(o));
+let LFW = null;
+const say = (t, e) => { LF.status = { t, e: !!e }; };
+function saved() { if (LF.failSave) { LF.dirty = true; say('Not saved: cannot write the file', true); } else { LF.dirty = false; say('Saved'); } LFW.r(); }
+function uniq(base) { let n = base, i = 2; while (LF.filters.some(f => f.name.toLowerCase() === n.toLowerCase())) n = `${base} ${i++}`; return n; }
+function nameErr(n, except) {
+  n = n.trim();
+  if (!n) return 'Enter a name'; if (n.length > 40) return 'The name is too long';
+  if (/[\\/:*?"<>|]/.test(n) || n.includes('..') || /^[. ]|[. ]$/.test(n)) return 'A name cannot contain \\ / : * ? " < > | or "..", or start or end with a dot or space';
+  if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(n)) return 'This name is reserved by Windows';
+  if (LF.filters.some(f => f !== except && f.name.toLowerCase() === n.toLowerCase())) return 'A filter with this name already exists';
+  return '';
+}
+const openM = m => { LF.modal.push(m); LFW.r(); };
+const closeM = () => { LF.modal.pop(); LFW.r(); };
+const guard = fn => { if (LF.dirty) openM({ k: 'discard', fn }); else fn(); };
+function ruleParts(r, forName) {
+  if (r.broken) return ['(unreadable rule)'];
+  if (r.name && !forName) return [r.name];
+  const out = [], by = t => r.conds.find(c => c.t === t);
+  const rc = by('rarity'), it = by('itemtype');
+  out.push(h('span', { class: r.hide ? 'muted' : '' }, r.hide ? 'Hide all ' : 'Show all '));
+  if (rc && rc.v.length) rc.v.forEach((x, i) => out.push(h('span', { style: 'color:' + RAR[x] }, x), i < rc.v.length - 1 ? ', ' : ''));
+  let ts = 'items';
+  if (it && it.v.length) {
+    const parts = []; let rest = new Set(it.v);
+    ITYPES.forEach(g => { const keys = ITGROUP(g); if (keys.every(k => rest.has(k))) { parts.push(g.g.toLowerCase()); keys.forEach(k => rest.delete(k)); } });
+    parts.push(...rest); ts = parts.length > 4 ? `${parts.length} item types` : parts.join(', ');
+  }
+  out.push(' ' + ts);
+  const ex = [];
+  const rng = (lab, c) => { if (c.min !== '' && c.max !== '') ex.push(`${lab} ${c.min}-${c.max}`); else if (c.min !== '') ex.push(`${lab} >= ${c.min}`); else if (c.max !== '') ex.push(`${lab} <= ${c.max}`); };
+  for (const c of r.conds) {
+    if (c.t === 'level') rng('level req', c); else if (c.t === 'clevel') rng('character level', c);
+    else if (c.t === 'text' && c.v) ex.push('text: ' + c.v);
+    else if (c.t === 'affix' && (c.sel.length || c.free)) ex.push('affix: ' + (c.sel.length ? c.sel.slice(0, 3).join(', ') + (c.sel.length > 3 ? ` +${c.sel.length - 3}` : '') : `"${c.free}"`));
+    else if (c.t === 'res') ex.push(`resistances: ${c.n}+` + (c.min ? ` from ${c.min}%` : ''));
+    else if (c.t === 'mast') ex.push('for my masteries');
+    else if (c.t === 'armour') { if (c.min !== '' || c.max !== '') rng('armour', c); if (c.cmp === 'lower') ex.push('lower than worn'); if (c.cmp === 'notlower') ex.push('not lower than worn'); }
+    else if ((c.t === 'set' || c.t === 'bp' || c.t === 'lore') && c.v !== 'any') ex.push({ set: 'Set item', bp: 'Blueprint', lore: 'Lore note' }[c.t] + ': ' + MODEL[c.t][c.v]);
+    else if (c.t === 'stat' && c.sel.length) ex.push((c.mode === 'all' && c.sel.length > 1 ? 'all of: ' : 'stat: ') + c.sel.slice(0, 3).join(', ') + (c.sel.length > 3 ? ` +${c.sel.length - 3}` : '') + (c.min ? ` >= ${c.min}` : ''));
+  }
+  if (ex.length) out.push(' · ' + ex.join(' · '));
+  return out;
+}
+const plain = r => ruleParts(r, true).map(x => x.nodeType ? x.textContent : x).join('');
+/* ---------- Filter tab ---------- */
+function lfFilterTab() {
+  const f = curF(), deg = f && LF.broken > 0, can = f && !deg, edit = can;
+  const rules = f ? f.rules : [];
+  const nameOpts = [['-1', '(no filter)'], ...LF.filters.map((x, i) => [String(i), x.name])];
+  const proxy = { v: String(f ? LF.cur : -1) };
+  const rb = (t, fn, dis, tip) => h('button', { class: 'btn', style: 'font-size:.85em;padding:0 5px', onclick: fn, disabled: !!dis, title: tip }, t);
+  const list = !f ? [muted('No filter is selected. The game decides everything and auto loot picks up nothing.')] : !rules.length ? [muted('No rules')] : [h('div', { class: edit ? '' : 'dis', style: edit ? '' : 'pointer-events:none' },
+    rules.map((r, i) => {
+      const bd = [];
+      if (!r.broken) {
+        bd.push(h('span', { class: 'bdg ' + (r.hide ? 'red' : 'grn') }, r.hide ? 'Hide' : 'Show'));
+        if (!r.hide && r.pick) bd.push(h('span', { class: 'bdg blu' }, 'pickup'));
+        if (!r.hide && r.label) bd.push(h('span', { class: 'ico', style: `background:${gc(r.label)};margin:0`, title: 'Label colour' }));
+        if (!r.hide && r.sound) bd.push(h('span', { class: 'blu', title: 'Plays a sound' }, '♪'));
+      }
+      const ch = h('input', { type: 'checkbox', class: 'tp-cb', checked: r.on, title: 'Enabled' }); ch.onchange = () => { r.on = ch.checked; saved(); };
+      const mv = d => { const j = i + d; [rules[i], rules[j]] = [rules[j], rules[i]]; saved(); };
+      return h('div', { class: 'lt-rule' + (r.on ? '' : ' off') }, h('label', { class: 'tp-opt', title: 'Enabled' }, ch, h('span', { class: 'chk' })), h('span', { class: 'lt-no' }, String(i + 1)),
+        h('span', { class: 'lt-sum', style: r.on ? '' : 'opacity:.45' }, ...ruleParts(r)), ...bd,
+        h('span', { class: 'lt-ra' }, rb('Edit', () => { LF.ed = { idx: i, r: clone(r) }; openM({ k: 'rule' }); }, r.broken, 'Edit rule'), rb('Up', () => mv(-1), i === 0, 'Move up'), rb('Down', () => mv(1), i === rules.length - 1, 'Move down'),
+          rb('Copy', () => { rules.splice(i + 1, 0, clone(r)); saved(); }, r.broken || rules.length >= 200, 'Duplicate'), rb('Del', () => { rules.splice(i, 1); saved(); }, false, 'Delete')));
+    }))];
+  return [
+    row(h('span', { class: 'row', style: 'gap:6px' }, sel(proxy, 'v', nameOpts, v => guard(() => { LF.cur = +v; LF.broken = 0; LF.status = null; LFW.r(); }), 'width:15em'), h('span', {}, 'Selected filter')),
+      btn('+', () => guard(() => openM({ k: 'new', name: uniq('New filter'), err: '' })), false, 'New filter')),
+    row(btn('Edit', () => openM({ k: 'fedit', name: f.name, desc: f.desc, err: '' }), !can), btn('Duplicate', () => {
+      const n = uniq(f.name + ' (copy)'); if (n.length > 40) { say('Cannot make a valid file name for the copy', true); LFW.r(); return; }
+      LF.filters.push({ name: n, desc: f.desc, rules: clone(f.rules) }); LF.cur = LF.filters.length - 1; say(`Filter "${n}" created`); LFW.r();
+    }, !can), btn('Export filter', () => { try { navigator.clipboard.writeText(JSON.stringify(f)); } catch {} say('Filter copied to the clipboard'); LFW.r(); }, !f),
+      btn('Delete filter', () => { if (LF.filters.length === 1) { say('The last filter cannot be deleted', true); LFW.r(); } else openM({ k: 'fdel' }); }, !f)),
+    f && f.desc ? muted(f.desc) : null,
+    deg ? h('div', { class: 'ylw wr' }, `${LF.broken} rule(s) in this filter could not be read. Editing is locked and hiding is off until they are removed.`) : null,
+    deg ? row(btn('Remove broken rules', () => openM({ k: 'broken' }))) : null,
+    muted('Rules are checked from top to bottom; the first rule that matches an item decides. Items that match no rule are shown as the game shows them.'),
+    row(h('span', {}, 'Rules'), btn(`Add rule ${rules.length}/200`, () => { LF.ed = { idx: -1, r: { on: true, name: '', hide: false, pick: false, label: '', sound: '', conds: [] } }; openM({ k: 'rule' }); }, !edit || rules.length >= 200)),
+    h('div', { class: 'lt-list', style: 'height:18em;max-height:none' }, ...list),
+    LF.dirty ? h('div', { class: 'red wr' }, 'Changes are not saved yet. The next successful change will write them.') : null,
+    LF.status ? h('div', { class: (LF.status.e ? 'red' : 'grn') + ' wr' }, LF.status.t) : null,
+    sld('Rule sound volume', LF, 'vol', 0, 100, 1, v => v + '%', null, 18), muted('Volume of the sounds that rules play when an item appears'),
+  ];
+}
+function lfAutoTab() {
+  const d = dyn(() => h('div', { class: 'body', style: 'padding:0' },
+    chk('Enable auto loot', LF, 'auto'), sld('Radius, m', LF, 'radius', 2, 30, 1, null, null, 18),
+    muted("What to pick up is set by the rules with 'Pick up automatically' on the Filter tab"),
+    combo('Trigger', LF, 'trig', [['move', 'When the character starts moving'], ['always', 'Continuously']], () => d.r(), 18),
+    muted(LF.trig === 'move' ? 'Items are picked up at the moment the character starts moving' : 'Picks up at any moment; may interrupt what the character is doing'),
+    combo('In combat', LF, 'combat', [['always', 'Pick up always'], ['no', 'Do not pick up in combat']], () => d.r(), 18),
+    sld('Delay after combat, s', LF, 'delay', 0, 5, .1, v => v.toFixed(1), null, 18, LF.combat === 'always')));
+  return [d];
+}
+/* ---------- modals ---------- */
+function modalNode(m) {
+  const wrap = (cls, ...k) => h('div', { class: 'lt-dlg ' + cls }, ...k);
+  if (m.k === 'new') {
+    const err = dyn(() => m.err ? h('div', { class: 'red wr' }, m.err) : null);
+    const i = txtIn(m, 'name', '', 20, 40);
+    return wrap('lt-dlgs', h('div', {}, 'New filter'), row(i, h('span', {}, 'Name')), err,
+      row(btn('Create new filter', () => { const e = nameErr(m.name); if (e) { m.err = e; err.r(); return; } LF.filters.push({ name: m.name.trim(), desc: '', rules: [] }); LF.cur = LF.filters.length - 1; LF.broken = 0; say(`Filter "${m.name.trim()}" created`); LF.modal.pop(); LFW.r(); }),
+        btn('Paste from clipboard', async () => {
+          let tx = ''; try { tx = await navigator.clipboard.readText(); } catch {}
+          if (!tx.trim()) { m.err = 'The clipboard is empty'; err.r(); return; }
+          const n = uniq('Imported'); LF.filters.push({ name: n, desc: '', rules: [] }); LF.cur = LF.filters.length - 1; say(`Imported "${n}"`); LF.modal.pop(); LFW.r();
+        }), btn('Cancel', closeM)));
+  }
+  if (m.k === 'fedit') {
+    const err = dyn(() => m.err ? h('div', { class: 'red wr' }, m.err) : null);
+    return wrap('lt-dlgs', row(txtIn(m, 'name', '', 20, 40), h('span', {}, 'Name')), row(txtIn(m, 'desc', '', 20, 200), h('span', {}, 'Description')), err,
+      row(btn('OK', () => { const e = nameErr(m.name, curF()); if (e) { m.err = e; err.r(); return; } curF().name = m.name.trim(); curF().desc = m.desc; LF.modal.pop(); saved(); }), btn('Cancel', closeM)));
+  }
+  if (m.k === 'fdel') return wrap('lt-dlgs', h('div', {}, `Delete filter "${curF().name}"? The file will be removed.`),
+    row(btn('Delete filter', () => { LF.filters.splice(LF.cur, 1); LF.cur = 0; LF.broken = 0; say('Filter deleted'); LF.modal.pop(); LFW.r(); }), btn('Cancel', closeM)));
+  if (m.k === 'broken') return wrap('lt-dlgs', h('div', {}, 'Unreadable rules will be deleted from the file. This cannot be undone.'),
+    row(btn('Remove broken rules', () => { LF.broken = 0; LF.modal.pop(); saved(); }), btn('Cancel', closeM)));
+  if (m.k === 'discard') return wrap('lt-dlgs', h('div', {}, 'Changes to this filter are not saved. Discard them?'),
+    row(btn('Discard changes', () => { LF.dirty = false; LF.modal.pop(); m.fn(); LFW.r(); }), btn('Stay', closeM)));
+  if (m.k === 'rule') return ruleEditor();
+  if (m.k === 'itype') return itypePicker(m);
+  if (m.k === 'stat') return statPicker(m);
+  if (m.k === 'affix') return affixPicker(m);
+}
+function ruleEditor() {
+  const ed = LF.ed, r = ed.r, vis = { v: r.hide ? 'Hide' : 'Show' };
+  const hideBlock = dyn(() => h('div', { class: r.hide ? 'dis' : '', style: 'display:grid;gap:6px' },
+    chk('Pick up automatically', r, 'pick'),
+    row(sel(r, 'label', [['', 'As in the game'], ...LET.map(l => [l, l])], () => hideBlock.r(), 'width:12em'), h('span', {}, 'Label colour'), r.label ? h('span', { class: 'ico', style: `background:${gc(r.label)};margin:0` }) : null),
+    muted("Colour of the item name on the ground. The game's own colours in the name are replaced; 'As in the game' leaves the name alone."),
+    row(sel(r, 'sound', [['', '(none)'], ...SOUNDS.map(s => [s, s])], () => hideBlock.r(), 'width:12em'), h('span', {}, 'Sound'), btn('Play', () => {}, !r.sound)),
+    muted("Plays once when the item first appears on the ground. Put .wav files (16-bit PCM) into the 'sounds' folder of the mod. Hide rules ignore the label colour and the sound.")));
+  const err = dyn(() => ed.err ? h('div', { class: 'red wr' }, ed.err) : null);
+  const conds = dyn(() => h('div', { style: 'display:grid;gap:4px' }, !r.conds.length ? muted('Show all items') : null, r.conds.map((c, i) => condRow(c, i, r, () => conds.r())),
+    row(btn('Add condition', () => { const used = r.conds.map(c => c.t); const t = CTYPES.find(x => !used.includes(x[0])); r.conds.push(newCond(t[0], r.hide)); conds.r(); },
+      r.conds.length >= 16 || CTYPES.every(x => r.conds.some(c => c.t === x[0]))))));
+  const nm = h('input', { type: 'text', maxlength: 60, placeholder: plain(r), value: r.name, style: 'width:24em;max-width:100%' }); nm.oninput = () => { r.name = nm.value; };
+  return h('div', { class: 'lt-dlg', style: 'gap:6px' }, h('div', {}, 'Edit rule'), row(nm, h('span', {}, 'Name (optional)')),
+    combo('Visibility', vis, 'v', ['Show', 'Hide'], v => { r.hide = v === 'Hide'; r.conds.forEach(c => { if (c.t === 'armour' && c.cmp !== 'none' && !c._u) c.cmp = r.hide ? 'lower' : 'notlower'; }); hideBlock.r(); }, 10),
+    hideBlock, h('div', { class: 'sep' }), h('div', {}, 'Conditions'), muted('All conditions must match; a rule without conditions matches every item'), conds, h('div', { class: 'sep' }), err,
+    row(btn('OK', () => {
+      for (const c of r.conds) {
+        const lo = +c.min, hi = +c.max, has = c.min !== '' && c.max !== '';
+        if ((c.t === 'level' || c.t === 'clevel') && has && lo > hi) { ed.err = 'Minimum level is greater than maximum'; break; }
+        if (c.t === 'armour' && c.min === '' && c.max === '' && c.cmp === 'none') { ed.err = 'Set a minimum, a maximum or the worn-armour comparison'; break; }
+        if (c.t === 'armour' && has && lo > hi) { ed.err = 'Minimum armour is greater than maximum'; break; }
+        if (c.t === 'stat' && !c.sel.length) { ed.err = 'Choose at least one stat'; break; }
+        ed.err = '';
+      }
+      if (ed.err) { err.r(); return; }
+      const f = curF(); if (ed.idx < 0) f.rules.push(r); else f.rules[ed.idx] = r; LF.modal.pop(); saved();
+    }), btn('Cancel', closeM)));
+}
+function newCond(t, hide) {
+  return { rarity: { t, v: [] }, itemtype: { t, v: [] }, level: { t, min: '', max: '' }, clevel: { t, min: '', max: '' }, text: { t, v: '' }, affix: { t, sel: [], free: '' }, mast: { t },
+    set: { t, v: 'have' }, bp: { t, v: 'any' }, lore: { t, v: 'any' }, armour: { t, min: '', max: '', cmp: hide ? 'lower' : 'notlower' }, stat: { t, mode: 'any', min: '', sel: [] }, res: { t, n: 1, min: '' } }[t];
+}
+function condRow(c, i, r, redraw) {
+  const used = r.conds.map(x => x.t);
+  const opts = CTYPES.filter(x => x[0] === c.t || !used.includes(x[0]) || x[0] === 'stat' || x[0] === 'affix');
+  const px = { v: c.t };
+  const ts = sel(px, 'v', opts, v => { r.conds[i] = newCond(v, r.hide); redraw(); }, 'width:100%');
+  const cp = h('div', { class: 'lt-cp' });
+  const n = (...k) => cp.append(...k);
+  const lv = (lab) => row(numIn(c, 'min', 'Min', 5, null, 999), '-', numIn(c, 'max', 'Max', 5, null, 999));
+  if (c.t === 'rarity') {
+    const dr = dyn(() => h('div', { style: 'display:grid;gap:3px' }, [RARROW1, RARROW2].map(rw => h('div', { class: 'lt-chips' }, rw.map(x =>
+      h('button', { class: 'lt-chip', style: 'color:' + RAR[x], 'aria-pressed': c.v.includes(x), onclick: () => { c.v = c.v.includes(x) ? c.v.filter(y => y !== x) : [...c.v, x]; dr.r(); } }, x))))));
+    n(dr);
+  } else if (c.t === 'itemtype') n(btn(c.v.length ? `${c.v.length} of 28` : 'None', () => openM({ k: 'itype', c })));
+  else if (c.t === 'level' || c.t === 'clevel') n(lv());
+  else if (c.t === 'text') n(txtIn(c, 'v', '', 16, 80), muted('Part of the item name or of its stat lines, in the game language; comma separated: any of them'));
+  else if (c.t === 'affix') n(btn(c.sel.length ? c.sel.slice(0, 3).join(', ') + (c.sel.length > 3 ? ` +${c.sel.length - 3}` : '') : c.free ? `"${c.free}"` : '(any affix)', () => openM({ k: 'affix', c }), false), '');
+  else if (c.t === 'mast') n(muted("Items that give bonuses to the character's masteries"));
+  else if (c.t === 'set' || c.t === 'bp' || c.t === 'lore') n(sel(c, 'v', CMODE[c.t], null, 'width:12em'));
+  else if (c.t === 'armour') n(row('from', numIn(c, 'min', 'Min', 5, null, 99999), 'to', numIn(c, 'max', 'Max', 5, null, 99999)), sel(c, 'cmp', ARMC, () => { c._u = 1; }, 'width:100%'));
+  else if (c.t === 'stat') n(btn(c.sel.length ? (c.mode === 'all' && c.sel.length > 1 ? 'all of: ' : '') + c.sel.slice(0, 3).join(', ') + (c.sel.length > 3 ? ` +${c.sel.length - 3}` : '') + (c.min ? ` >= ${c.min}` : '') : '(choose stats)', () => openM({ k: 'stat', c })));
+  else if (c.t === 'res') {
+    const ni = h('input', { type: 'number', min: 1, max: 10, value: c.n, style: 'width:4.5em' }); ni.oninput = () => { c.n = Math.max(1, Math.min(10, +ni.value || 1)); };
+    n(row('at least', ni, 'resistances', 'each from', numIn(c, 'min', 'Min', 4, null, 999), '%'), muted('Fire, cold, lightning, poison and acid, pierce, bleeding, vitality, aether, chaos, physical. Elemental counts as three.'));
+  }
+  return h('div', { class: 'lt-cond' }, ts, cp, btn('Remove', () => { r.conds.splice(i, 1); redraw(); }));
+}
+function pickShell(title, width, ...kids) { return h('div', { class: 'lt-dlg', style: `width:min(100%,${width}em);margin:auto` }, h('div', {}, title), ...kids); }
+function itypePicker(m) {
+  const sel0 = new Set(m.c.v), q = { s: '' };
+  const cnt = dyn(() => h('div', {}, `Item types ${sel0.size}/28`));
+  const lst = dyn(() => {
+    const out = [];
+    for (const g of ITYPES) {
+      const keys = ITGROUP(g), s = q.s.toLowerCase();
+      const items = g.subs.map(sub => ({ ...sub, l: sub.l.filter(x => !s || x.n.toLowerCase().includes(s) || (sub.s || '').toLowerCase().includes(s)) })).filter(sub => sub.l.length);
+      if (!items.length) continue;
+      out.push(h('div', { class: 'lt-gh' }, h('span', { class: 'sect' }, '▾ ' + g.g), btn('All', () => { keys.forEach(k => sel0.add(k)); cnt.r(); lst.r(); }), btn('None', () => { keys.forEach(k => sel0.delete(k)); cnt.r(); lst.r(); })));
+      for (const sub of items) {
+        if (sub.s) out.push(h('div', { class: 'muted', style: 'padding-left:1em' }, sub.s));
+        for (const x of sub.l) out.push(h('div', { style: 'padding-left:1.5em' }, chk(x.n, { v: sel0.has(x.key) }, 'v', on => { on ? sel0.add(x.key) : sel0.delete(x.key); cnt.r(); })));
+      }
+    }
+    return h('div', { class: 'lt-tree', style: 'max-height:21em' }, out);
+  });
+  const si = h('input', { type: 'text', placeholder: 'Search', style: 'width:100%' }); si.oninput = () => { q.s = si.value; lst.r(); };
+  return pickShell('Item type', 26, cnt, si, lst, row(btn('Confirm', () => { m.c.v = ITALL.filter(k => sel0.has(k)); closeM(); }), btn('Cancel', closeM)));
+}
+function statPicker(m) {
+  const c = m.c, sel0 = new Set(c.sel), q = { s: '' }, loc = { mode: c.mode, min: c.min };
+  const ch = dyn(() => h('div', {}, `Chosen: ${sel0.size}`)), bt = dyn(() => row(btn('Confirm', () => { c.sel = [...sel0]; c.mode = loc.mode; c.min = loc.min; closeM(); }, !sel0.size), btn('Clear', () => { sel0.clear(); upd(); }), btn('Cancel', closeM)));
+  const open = {};
+  const lst = dyn(() => {
+    const s = q.s.toLowerCase(), out = [];
+    for (const [g, stats] of STATG) {
+      const items = stats.filter(x => !s || x.toLowerCase().includes(s)); if (!items.length) continue;
+      const n = stats.filter(x => sel0.has(x)).length, isOpen = s || n > 0 || open[g];
+      out.push(h('div', { class: 'sect', style: 'cursor:pointer', onclick: () => { open[g] = !isOpen; lst.r(); } }, `${isOpen ? '▾' : '▸'} ${g} (${n} chosen)`));
+      if (isOpen) items.forEach(x => out.push(h('div', { style: 'padding-left:1.2em' }, chk(x, { v: sel0.has(x) }, 'v', on => { on ? sel0.add(x) : sel0.delete(x); ch.r(); bt.r(); lst.r(); }))));
+    }
+    return h('div', { class: 'lt-tree', style: 'max-height:24em' }, out);
+  });
+  const upd = () => { ch.r(); lst.r(); bt.r(); };
+  const si = h('input', { type: 'text', placeholder: 'Search', style: 'width:100%' }); si.oninput = () => { q.s = si.value; lst.r(); };
+  return pickShell('Stat', 30, row(sel(loc, 'mode', [['any', 'any of'], ['all', 'all of']], null, 'width:9em'), h('span', {}, 'from'), numIn(loc, 'min', 'any', 5, null, 99999)),
+    muted('The minimum applies to each chosen stat; empty means the stat only has to be present. Several lines of one stat on an item are added up; a range counts as its average.'),
+    ch, si, lst, bt);
+}
+function affixPicker(m) {
+  const c = m.c, sel0 = new Set(c.sel), q = { s: '' }, f = { pre: true, suf: true, mag: true, rar: true, free: c.free };
+  const parts = () => f.free.split(',').map(x => x.trim()).filter(Boolean).length;
+  const cnt = dyn(() => h('span', {}, `Chosen: ${sel0.size}`)), bt = dyn(() => h('div', { style: 'display:grid;gap:4px' }, parts() > 64 ? h('div', { class: 'red' }, 'Too many parts (at most 64)') : null,
+    row(btn('OK', () => { c.sel = AFFIX.map(a => a[0]).filter(x => sel0.has(x)); c.free = f.free.trim(); closeM(); }, parts() > 64), btn('Cancel', closeM))));
+  const chipB = (l, k, rd) => h('button', { class: 'lt-chip', 'aria-pressed': f[k], onclick: () => { f[k] = !f[k]; rd(); } }, l);
+  const lst = dyn(() => {
+    const s = q.s.toLowerCase();
+    const items = AFFIX.filter(a => ((f.pre || f.suf) ? ((a[1] === 'Prefix' && f.pre) || (a[1] === 'Suffix' && f.suf)) : true) && ((f.mag || f.rar) ? ((a[2] === 'Magical' && f.mag) || (a[2] === 'Rare' && f.rar)) : true) && (!s || (a[0] + ' ' + a[5]).toLowerCase().includes(s)));
+    return h('div', { class: 'lt-tree', style: 'max-height:22em;overflow:auto' }, items.map(a => h('div', { class: 'row', style: 'flex-wrap:nowrap;white-space:nowrap;gap:12px' },
+      h('span', { style: 'width:15em;display:inline-block' }, chk(h('span', { style: 'color:' + (a[2] === 'Rare' ? '#5FE05F' : '#FFDE45') }, a[0]), { v: sel0.has(a[0]) }, 'v', on => { on ? sel0.add(a[0]) : sel0.delete(a[0]); cnt.r(); })),
+      h('span', { class: 'muted', style: 'width:4em' }, a[1]), h('span', { class: 'muted', style: 'width:6em' }, `lvl ${a[3]}–${a[4]}`), h('span', {}, a[5]))));
+  });
+  const kd = dyn(() => row(h('span', {}, 'Kind:'), chipB('Prefixes', 'pre', () => { kd.r(); lst.r(); }), chipB('Suffixes', 'suf', () => { kd.r(); lst.r(); }), cnt, h('span', {}, 'Rarity:'), chipB('Magical', 'mag', () => { kd.r(); lst.r(); }), chipB('Rare', 'rar', () => { kd.r(); lst.r(); })));
+  const si = h('input', { type: 'text', placeholder: 'Search by name and properties', style: 'width:24em;max-width:100%' }); si.oninput = () => { q.s = si.value; lst.r(); };
+  const fi = h('input', { type: 'text', value: f.free, style: 'width:100%' }); fi.oninput = () => { f.free = fi.value; bt.r(); };
+  return pickShell('Affixes', 52, kd, si, lst, h('div', {}, 'Also match by text in the name'), fi, muted('Comma separated parts of a prefix or suffix name; a part like tagPrefixA001 is an exact name tag'), bt);
+}
+function buildLoot() {
+  LFW = dyn(() => {
+    const top = LF.modal[LF.modal.length - 1];
+    return hostWin('LootFilter', tabbed('lf', [['Filter', lfFilterTab], ['Auto loot', lfAutoTab]]), 'lfwin',
+      top ? h('div', { class: 'lt-modal' }, modalNode(top)) : null);
+  });
+  const bar = demoBar(h('label', {}, h('input', { type: 'checkbox', onchange: e => { LF.failSave = e.target.checked; if (!LF.failSave) LF.dirty = false; LFW.r(); } }), ' Simulate a failed save'),
+    h('label', {}, h('input', { type: 'checkbox', onchange: e => { LF.broken = e.target.checked ? 2 : 0; LFW.r(); } }), ' Simulate unreadable rules in the selected filter'));
+  $('page-loot').append(h('p', { class: 'note' }, 'LootFilter: Filter tab (filters, rules from top to bottom) and Auto loot tab. Rule editor, pickers and filter dialogs open as modal windows inside the settings window.'), bar,
+    h('div', { style: 'margin-top:12px;max-width:760px' }, cellOf('F8 > LootFilter tab', LFW)));
+}
+/* ====================== Prism ====================== */
+const PR = { mode: 'name', resTint: true, dotTint: true, roll: true, bad: 'R', mid: 'Y', good: 'G', range: '=', kinds: {}, names: {}, colourNames: true, mastery: true, setOn: false, setL: 'G', tableMissing: false };
+const PKINDS = [['Physical', 'K', '+35% Physical Damage'], ['Pierce', 'R', '+20% Pierce Damage'], ['Bleeding', 'R', '8 Bleeding Damage over 3 Seconds'], ['Fire', 'O', '+40% Fire Damage'],
+  ['Cold', 'C', '+25% Cold Damage'], ['Lightning', 'Z', '+30% Lightning Damage'], ['Elemental', 'Y', '+22% Elemental Damage'], ['Poison & Acid', 'L', '12 Poison & Acid Damage over 4 Seconds'],
+  ['Vitality', 'M', '+14% Vitality Damage'], ['Aether', 'A', '+20 Aether Damage'], ['Chaos', 'P', '+45 Chaos Damage'], ['Attributes (Physique, Cunning, Spirit)', 'F', '+25 Physique'],
+  ['Health & Energy', 'F', '+320 Health'], ['Offensive / Defensive Ability', 'X', '+35 Offensive Ability'], ['Speed (attack, cast, movement)', 'X', '+18% Attack Speed'],
+  ['Critical damage', 'X', '+12% Critical Damage'], ['Skill modifiers (cost, recharge, charge)', 'X', '+5% Skill Cooldown Reduction'], ['Pet bonuses', 'T', '+40% to All Pet Damage'],
+  ['Retaliation', 'H', '210 Physical Damage Retaliation'], ['Skill parameters', 'Q', '12 Energy Cost'], ['Armor', 'W', '+120 Armor'], ['Block and shield', 'B', '+15% Shield Block Chance'],
+  ['Crowd control protection', 'G', '20% Reduced Stun Duration'], ['Crowd control', 'I', '+15% Stun Duration'], ['All damage', 'S', '+10% to All Damage']];
+const PNAMES = [['Common', 'W'], ['Magical', 'Y'], ['Rare', 'G'], ['Monster Infrequent', 'L'], ['Epic', 'B'], ['Legendary', 'I'], ['Other', ''], ['Quality word', 'S'], ['Empowered', 'A'], ['Mythical', 'P'], ['Ascended / Awakened', 'F']];
+PKINDS.forEach(([n, l]) => PR.kinds[n] = l); PNAMES.forEach(([n, l]) => PR.names[n] = l);
+let OPENLP = null;
+document.addEventListener('click', e => { if (OPENLP && !OPENLP.contains(e.target)) { OPENLP.querySelector('.lp-pop')?.remove(); OPENLP = null; } });
+/* o[k]: '' = off, '=' = same as the value, else a letter */
+function lpick(o, k, cfg, cb) {
+  const wrap = h('span', { class: 'lp' + (cfg.dis ? ' dis' : '') });
+  const draw = () => {
+    const v = o[k];
+    wrap.replaceChildren(h('button', { class: 'lp-sw', style: `background:${v && v !== '=' ? gc(v) : '#404040'}`, onclick: ev => { ev.stopPropagation(); toggle(); } }),
+      h('span', {}, v === '=' ? 'same as the value' : v || cfg.off));
+  };
+  const pick = v => { o[k] = v; wrap.querySelector('.lp-pop')?.remove(); OPENLP = null; draw(); cb && cb(); };
+  const toggle = () => {
+    if (wrap.querySelector('.lp-pop')) { wrap.querySelector('.lp-pop').remove(); OPENLP = null; return; }
+    if (OPENLP) { OPENLP.querySelector('.lp-pop')?.remove(); }
+    const pop = h('div', { class: 'lp-pop' }, h('div', { class: 'lp-grid' }, LET.map(l => h('button', { style: `background:${gc(l)}`, title: l, onclick: ev => { ev.stopPropagation(); pick(l); } }))),
+      cfg.same ? btn('Same as the value', () => pick('=')) : null, cfg.offBtn ? btn(cfg.offBtn, () => pick('')) : null);
+    wrap.append(pop); OPENLP = wrap;
+  };
+  draw(); return wrap;
+}
+const split = t => { const m = /^([+\-]?[\d.]+%?)(.*)$/.exec(t); return m ? [m[1], m[2]] : ['', t]; };
+function prStats() {
+  const d = dyn(() => {
+    const re = () => d.r();
+    const lab = (t, p) => h('div', { style: 'display:grid;grid-template-columns:12em auto;gap:8px;align-items:center' }, h('span', {}, t), p);
+    const off = { off: 'off', offBtn: 'Off (do not recolour)' };
+    const rows = PKINDS.map(([n, , ex]) => {
+      const l = PR.kinds[n], [num, rest] = split(ex), c = l ? gc(l) : '#e8e8e8';
+      return h('tr', {}, h('td', {}, n), h('td', {}, lpick(PR.kinds, n, off, re)),
+        h('td', {}, h('span', { style: 'color:' + (PR.mode === 'both' && l ? c : '#e8e8e8') }, num), h('span', { style: 'color:' + c }, rest)));
+    });
+    return h('div', { style: 'display:grid;gap:6px' },
+      row(h('span', {}, 'Colour:'), h('label', { class: 'row', style: 'gap:4px' }, h('input', { type: 'radio', name: 'prm', checked: PR.mode === 'name', onchange: () => { PR.mode = 'name'; re(); } }), 'Stat name only'),
+        h('label', { class: 'row', style: 'gap:4px' }, h('input', { type: 'radio', name: 'prm', checked: PR.mode === 'both', onchange: () => { PR.mode = 'both'; re(); } }), 'Name and number')),
+      chk('Resistances take the colour of their damage type', PR, 'resTint'), chk('Damage over time uses the colour of its damage type', PR, 'dotTint'),
+      sepT('Roll quality'), chk('Colour the rolled number by roll quality', PR, 'roll'),
+      muted("Works in the 'Stat name only' mode and needs the game option 'Detailed Item Tooltips' or the Ctrl key held while hovering an item."),
+      lab('Bad', lpick(PR, 'bad', off)), lab('Middle', lpick(PR, 'mid', off)), lab('Good', lpick(PR, 'good', off)),
+      lab('Range in brackets', lpick(PR, 'range', { off: 'off', offBtn: 'Off (do not recolour)', same: true })),
+      sepT('Stat kind / colour'), h('table', {}, h('tbody', {}, rows)),
+      row(btn('Reset to defaults', () => { PKINDS.forEach(([n, l]) => PR.kinds[n] = l); Object.assign(PR, { mode: 'name', resTint: true, dotTint: true, roll: true, bad: 'R', mid: 'Y', good: 'G', range: '=' }); re(); })));
+  });
+  return d;
+}
+function prNames() {
+  const d = dyn(() => {
+    const re = () => d.r(), as = { off: 'as in the game', offBtn: 'As in the game' };
+    const rows = PNAMES.map(([n]) => h('tr', {}, h('td', {}, n), h('td', {}, lpick(PR.names, n, as, re)), h('td', { style: 'color:' + (PR.names[n] ? gc(PR.names[n]) : '#e8e8e8') }, 'Item Name')));
+    return h('div', { style: 'display:grid;gap:6px' }, chk('Colour item names', PR, 'colourNames', re),
+      muted('Colours every part of the item name by its own rarity: prefix and suffix by the affix, the base name by the base item, the quality word (Exalted, ...) by its own colour. "As in the game" leaves a part alone, unless an earlier part of the name is coloured: then that part gets its default colour so it does not inherit.'),
+      chk('Add the mastery name to skill names in item tooltips', PR, 'mastery'), muted('Example: "+3 to Brimstone (Demolitionist)".'),
+      h('div', { class: PR.colourNames ? '' : 'dis', style: 'display:grid;gap:6px' }, sepT('Name part / colour'), h('table', {}, h('tbody', {}, rows)), sepT('Set items'),
+        chk('Set items use their own colour (base name only)', PR, 'setOn', re), h('div', { class: PR.setOn ? '' : 'dis' }, lpick(PR, 'setL', { off: 'off' }, re))),
+      row(btn('Reset to defaults', () => { PNAMES.forEach(([n, l]) => PR.names[n] = l); Object.assign(PR, { colourNames: true, mastery: true, setOn: false, setL: 'G' }); re(); })));
+  });
+  return d;
+}
+function prPalette() {
+  const d = dyn(() => {
+    const dis = PR.tableMissing;
+    const rows = LET.map(l => {
+      const hex = gc(l), rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+      const col = h('input', { type: 'color', class: 'csq', value: hex.toLowerCase() });
+      const rs = btn('Reset', () => { delete PRP.ov[l]; refreshAll(); d.r(); }, !PRP.ov[l]);
+      const ns = rgb.map((v, i) => { const n = h('input', { type: 'number', min: 0, max: 255, value: v, style: 'width:4.2em' }); n.oninput = () => { const vals = ns.map(x => Math.max(0, Math.min(255, +x.value || 0))); const nh = '#' + vals.map(x => x.toString(16).padStart(2, '0')).join(''); col.value = nh; setOv(nh); }; return n; });
+      const setOv = nh => { PRP.ov[l] = nh.toUpperCase(); rs.disabled = false; sw.style.color = nh; refreshAll(); };
+      col.oninput = () => { const nh = col.value; [1, 3, 5].forEach((p, i) => ns[i].value = parseInt(nh.slice(p, p + 2), 16)); setOv(nh); };
+      const sw = h('span', { class: 'pr-l', style: 'color:' + hex }, l);
+      return h('div', { class: 'row', style: 'gap:8px;flex-wrap:nowrap' }, h('span', { style: 'display:inline-block;width:2em' }, sw), col, ns, rs);
+    });
+    return h('div', { style: 'display:grid;gap:6px' },
+      PR.tableMissing ? h('div', { class: 'wr' }, "The game's colour table was not found; the palette is unavailable.") : null,
+      h('div', { class: (dis ? 'dis' : '') + ' wr', style: 'display:grid;gap:6px' }, h('div', {}, 'The game has 22 text colours. Changing a colour here changes it everywhere it is used, including the game\'s own texts.'),
+        chk('Use my colours', PRP, 'use', refreshAll), ...rows));
+  });
+  return d;
+}
+function buildPrism() {
+  const bar = demoBar(h('label', {}, h('input', { type: 'checkbox', onchange: e => { PR.tableMissing = e.target.checked; PRS.draw(); } }), " Game colour table not found"));
+  PRS = tabbed('pr', [['Stats', prStats], ['Item names', prNames], ['Palette', prPalette]]);
+  $('page-prism').append(h('p', { class: 'note' }, 'Prism recolours the game\'s own text and has no window of its own: this is its settings tab (Stats, Item names, Palette). Click a swatch to open the 22-colour letter picker.'), bar,
+    h('div', { style: 'margin-top:12px;max-width:820px' }, cellOf('F8 > Prism tab', hostWin('Prism', PRS))));
+}
+let PRS = null;
+
+/* ====================== Documentation panel ====================== */
+const DOCS = {};
+const sec = (t, p, l) => ({ t, p: [].concat(p || []), l: l || [] });
+const PAGE_NAME = { host: 'Host window (F8)', resists: 'ResistsTracker', meter: 'DamageMeter', teleport: 'Teleport', buffs: 'BuffTracker', loot: 'LootFilter', prism: 'Prism' };
+
+/* ---- Host ---- */
+DOCS['host:Mods'] = [
+  sec('Host window: Mods tab', ['This is the main settings window of the pack. Press F8 in the game to open or close it. It holds the options shared by all mods, the update check and the list of mods. Every other tab belongs to one mod: click it to see that mod\'s settings.',
+    'Use it to pick the language, font, size and theme of all windows, to check for updates, and to switch mods on or off.'], [
+    ['Toggle key', 'The key that opens and closes this window. It is F8 by default; to change it, edit toggle_key in GrimSwissKnife.ini while the game is closed.'],
+    ['Language', 'Language of all pack texts. English and Russian come with the pack. Texts missing in a language are shown in English. To add your own language, copy lang\\en.txt (in the host folder) to a new file such as de.txt, set the _name line to the language name, translate the text after each "=", then press Rescan. Name your file differently from en and ru: those two are replaced by updates.'],
+    ['Font', 'Font of all windows. Fira Code is the default; Inter, JetBrains Mono, IBM Plex Sans and PT Sans are included, and "(built-in)" is a small fallback font. Fonts without Cyrillic letters are marked "(no Cyrillic)". A damaged font file is greyed out; hover it to see why. If the chosen font file is missing, the built-in font is used and the list says so. You can add your own .ttf or .otf files: put them into x64\\plugins\\GrimSwissKnife\\fonts\\, press Rescan, then pick the file here.'],
+    ['Rescan', 'Reads the fonts and lang folders again, so new font and language files appear in the lists.'],
+    ['Font size', 'Text size of the pack windows, 8 to 32 (default 13). Some mods also have their own font size slider for their overlay.'],
+    ['Theme', 'Colour scheme of the windows: Nord (default), Everforest Dark, Solarized Dark or Gruvbox Material Dark.'],
+    ['Game speed override', 'Off by default. When on, the game runs at the speed set by Scale. If the game does not allow this, the line "Game speed: not available" is shown instead.'],
+    ['Scale', 'Game speed from 0.25x to 4.00x (default 1.00x). Greyed out while the override is off.'],
+    ['Log level', 'How much the pack writes to its log files: Error (default), Warning, Info or Debug. It applies at once. Debug turns on extra diagnostics in all mods. Log files are kept one per day; files older than 3 days are removed when the game starts.'],
+    ['Pack version', 'The installed version of the pack.'],
+    ['Check for updates at start', 'On by default. When on, the pack looks for a newer release a few seconds after the game starts.'],
+    ['Check now', 'Looks for a newer release right away. The status text next to it shows the result. The button is greyed out while a check or download is running.'],
+    ['Update', 'Appears only when a newer version is found. It downloads and checks the update. See "Updates" below.'],
+    ['Mods table: Name, Version', 'Every mod found in x64\\plugins\\GrimSwissKnife\\mods and its version. If no mods are found, the table says so.'],
+    ['Mods table: Status', 'loaded (green) = running. disabled (grey) = switched off. faulted (red) = it failed while running; hover the word for a note and see the log. incompatible (orange) = it needs a newer host version.'],
+    ['Mods table: Enabled', 'Whether the mod is loaded when the game starts. Changes apply only after you restart the game; the message "Restart the game to apply Enabled changes." reminds you.'],
+    ['Mods table: Visible', 'Hides or shows the mod\'s windows at once, without restarting. A hidden mod is not drawn (DamageMeter also stops counting while hidden). Shown only for loaded mods.'],
+  ]),
+  sec('Updates', ['The pack checks for a new release a few seconds after the game starts (if "Check for updates at start" is on) or when you press Check now. The release information is signed, and nothing is installed if the check fails.',
+    'It never installs anything by itself. The download starts only when you press Update. The files are verified, then the host files are replaced and the rest is copied the next time the game starts, before mods load. Your settings are never overwritten: .ini files, the filters folder, your Teleport points and the logs stay as they are. Language files en and ru are replaced.'], [
+    ['Not checked yet', 'No check has run in this session.'],
+    ['Checking for updates...', 'A check is running.'],
+    ['Up to date', 'You have the newest version.'],
+    ['Version X is available', 'A newer version exists. Press Update to download it.'],
+    ['Downloading: A of B MB', 'The download is in progress.'],
+    ['Ready, restart the game', 'The update is downloaded; it is finished when the game starts next time.'],
+    ['Update applied partly, see the log', 'Some files could not be copied; the copy is tried again at the next start.'],
+    ['Failed: reason', 'The check or the download did not work; the reason is shown.'],
+    ['Updates are not configured', 'This build has no update source, so checking is off.'],
+  ]),
+  sec('Notices on the screen', ['The host shows one small notice at a time at the top centre of the screen; the next ones wait in a queue. Notices are not shown on loading screens or when there is no character.'], [
+    ['Update X is available - open the settings (F8)', 'Shown once for each new version (10 s).'],
+    ['Update is ready, restart the game', 'Shown after the update is downloaded (10 s).'],
+    ['Mods updated to X', 'Shown at game start after an update was applied (6 s).'],
+    ['Settings moved to the new folder GrimSwissKnife', 'Shown once when settings were carried over from the old folder (8 s).'],
+  ])];
+DOCS['host:Colors'] = [
+  sec('Host window: Colors tab', ['The shared colours of damage types and of the skill bars. Mods that draw bars take their colours from here, for example the resist bars in ResistsTracker and the rows of DamageMeter. Click a square to open the colour picker.'], [
+    ['Reset colors', 'Puts all colours back to their defaults.'],
+    ['Colour squares', 'One per entry, three per row: Environment, Physical / Pierce, Physical, Pierce Ratio, Pierce, Cold, Fire, Poison & Acid, Lightning, Vitality, Chaos, Aether, Mana Burn, Disruption, % Current Life, Bleeding, Life Leech, Stun / CC, and Skill bar (used for the Skills and Pets rows of DamageMeter).'],
+  ])];
+
+/* ---- ResistsTracker ---- */
+const RT_READ = sec('Reading the overlay', ['The overlay is a small table on the game screen with one row per resist. It is hidden in menus and on loading screens, and for about 3 seconds after you load a zone, resurrect or teleport, while the numbers settle. With Edit mode on (F8 open) it gets a title bar and a header row and you can drag it; close the window and it locks in place and clicks pass through to the game.'], [
+  ['Resist', 'Name of the resist, with its game icon if Icons is on. A coloured bar behind the row shows how full the resist is compared with its cap (full when at cap). The bar colour comes from the host Colors tab.'],
+  ['Value', 'Your current resist, then the cap after a slash, for example 84%/84%. Each resist has its own cap; bonuses to the maximum resistance are included. The value is green at cap, red below cap, and yellow when you are at cap but a shred effect is eating your spare resist.'],
+  ['Over', 'Overcap: how much you have above the cap while the current shred is active. Shown as +N% only when there is some. Its small bar fills up as the overcap reaches the "Overcap for full bar" setting.'],
+  ['Shred', 'A resist reduction put on you by monsters or bosses, for example -25% (Curse of Frailty 4.2s +1): the amount, the effect name, the time left, and how many other shreds are active. Yellow normally, red if it pushed you below cap. This zone is darker.'],
+]);
+const RT_LOGREAD = sec('Reading the Resist log window', ['A separate window that lists the latest events, newest first (it keeps the last 500). Open it with the Resist log button on the Log tab. You can move and resize it; Clear empties it.'], [
+  ['Time / Ago', 'The local time of the event and how long ago it happened.'],
+  ['Event', 'What happened: debuff applied or expired, buff applied or expired, resist back at cap or below cap, or Died. Each line shows the resist values at that moment.'],
+  ['Row colours', 'Yellow for a debuff applied (red if it dropped you below cap), grey for a debuff that expired, green for buffs and for being back at cap, red for below cap. A death row also gets a dark red background.'],
+]);
+DOCS['rt:General'] = [
+  sec('ResistsTracker: General', ['Shows your ten resists on the game screen: value and cap, overcap, and the shred put on you by monsters. Use it to see at a glance whether you are capped and what is lowering your resists.',
+    'Open F8 and the ResistsTracker tab to change its settings; drag the overlay while the window is open.'], [
+    ['Status line (top)', 'Appears only when needed: "Resist reading disabled (see log)" means reading your resists failed; "Waiting for character..." means there is no character yet; "Shred tracking disabled (see log)" means shred could not be tracked.'],
+    ['Font size (px)', 'Text size of the overlay, 10 to 32 (default 15).'],
+    ['Background opacity', 'How solid the overlay background is, 0.00 to 1.00 (default 0.85).'],
+    ['Bar opacity (%)', 'Strength of the coloured bars behind the rows, 15 to 70 (default 38).'],
+    ['Overcap for full bar (%)', 'How much overcap fills the bar of the Over column completely, 10 to 100 (default 50).'],
+    ['Icons', 'Shows the game icon of each resist before its name. On by default.'],
+    ['Update interval (ms)', 'How often the numbers are refreshed, 16 to 1000 (default 100). Lower is smoother.'],
+    ['Reset position', 'Puts the overlay back to its default place.'],
+  ]), RT_READ];
+DOCS['rt:Resists'] = [
+  sec('ResistsTracker: Resists', ['Choose which resists appear in the overlay. If you switch all of them off, the overlay shows "(all hidden)".'], [
+    ['Show resists', 'One checkbox per resist, all on by default: Fire, Cold, Lightning, Poison & Acid, Pierce, Bleeding, Vitality, Aether, Chaos, Physical.'],
+  ]), RT_READ];
+DOCS['rt:Colors'] = [
+  sec('ResistsTracker: Colors', ['Colours of the text in the overlay. Click a square to change a colour. The bar colour of each resist is not set here; it comes from the host Colors tab.'], [
+    ['At cap', 'Value colour when you are at cap (green).'],
+    ['Below cap', 'Value colour when you are below cap (red).'],
+    ['Cap (/80%)', 'Colour of the cap text after the value (grey).'],
+    ['Resist name', 'Colour of the resist names.'],
+    ['Warning', 'Colour for a shred that eats your overcap, and for debuff lines in the log (yellow).'],
+    ['Reset colors', 'Puts these colours back to their defaults.'],
+  ]), RT_READ];
+DOCS['rt:Sounds'] = [
+  sec('ResistsTracker: Sounds', ['Two warning sounds. Volumes go up to 200%. No sounds play for about 3 seconds after you load a zone, resurrect or teleport.'], [
+    ['Master', 'Overall volume, 0 to 200% (default 70%).'],
+    ['Shred sound', 'Plays when a shred lowers one of your resists. On by default. Test plays it once.'],
+    ['Shred', 'Volume of the shred sound, 0 to 200% (default 100%).'],
+    ['Below cap sound', 'Plays when a resist falls below its cap. On by default. Test plays it once.'],
+    ['Below cap only from debuffs', 'Off by default. When on, the below-cap sound plays only if the drop was caused by a debuff.'],
+    ['Below cap', 'Volume of the below-cap sound, 0 to 200% (default 100%).'],
+  ])];
+DOCS['rt:Log'] = [
+  sec('ResistsTracker: Log', ['A history of resist-related events: debuffs, buffs, cap changes and deaths. Use it to find out what dropped your resists.'], [
+    ['Resist log', 'Opens or closes the log window. While it is open the button reads "Resist log (close)".'],
+    ['Log filters: Debuffs, Buffs, Cap changes, Deaths', 'Choose which kinds of events are listed (all on by default). The same boxes are in the log window, next to Clear.'],
+  ]), RT_LOGREAD];
+
+/* ---- DamageMeter ---- */
+const DM_READ = sec('Reading the meter window', ['The meter shows damage dealt by you and your pets, and damage you take. Monsters hitting each other are not counted. By default damage is counted after mitigation. With Edit mode on (F8 open) the window has a title bar, the four tabs and a table header, and you can drag and resize it. With F8 closed it is a compact locked view: only the selected tab, with its name before the summary line. It is hidden while loading, and when there is no damage and "Show when no damage" is off.'], [
+  ['Name column', 'The type, skill or pet of the row, with an icon if Icons is on.'],
+  ['DPS', 'Damage per second over the last 5 seconds.'],
+  ['Peak', 'The highest DPS of that row since the last reset.'],
+  ['Total', 'All damage of that row.'],
+  ['Best', 'The biggest single hit of that row.'],
+  ['%', 'Share of the row in all damage.'],
+  ['Bars', 'A coloured bar behind each row; the colour comes from the host Colors tab (skills and pets use the skill colour). Damage over time rows are drawn with diagonal stripes. Pet shares are shown in grey, for example 12.3k (4.1k).'],
+  ['Numbers', 'Below 10 000 shown in full; 12.3k, 1.20M and 1.20B for bigger values.'],
+]);
+DOCS['dm'] = [
+  sec('DamageMeter: settings', ['A damage meter on the game screen: how much damage you and your pets deal, by damage type, skill and pet, and how much you take. Use it to compare builds or find the strongest part of your damage.',
+    'The settings tab is one flat list (no sub-tabs). The F7 key switches the meter tabs in the game.'], [
+    ['Auto-reset after (s, 0 = off)', 'Clears the numbers after this many seconds without damage, 0 to 120 (default 10). 0 turns it off.'],
+    ['Keep last fight (freeze instead of clearing)', 'On by default. The last fight stays on screen until the next one starts instead of being cleared.'],
+    ['Reset stats', 'Clears all numbers now.'],
+    ['Reset position', 'Puts the meter window back to its default place and size.'],
+    ['Font size (px)', 'Text size of the meter, 10 to 32 (default 16).'],
+    ['Background opacity', 'How solid the background is, 0.00 to 1.00 (default 0.85).'],
+    ['Bar mode', 'Whole row (default): the bar fills the row. % cell only: the bar is drawn only in the % column. Greyed out when the % column is off.'],
+    ['Bar scale', 'Leader = 100% (default): the biggest row has a full bar. Share of total: bar length is the real share of all damage.'],
+    ['Bar opacity (%)', 'Strength of the bars, 15 to 70 (default 38).'],
+    ['Show when no damage', 'On by default. When off, the locked meter hides itself until there is some damage.'],
+    ['Columns: DPS, Peak, Total, Best, %', 'Choose which number columns are shown (all on by default). The name column is always shown.'],
+    ['Count damage after mitigation', 'On by default. Counts the damage that was really dealt after the target\'s defences.'],
+    ['Icons', 'Shows an icon before each row name. On by default.'],
+    ['Next tab key', 'The key that switches Types, Skills, Pets, Taken (F7 by default). Set key waits for the key you press (Esc cancels); Off disables it.'],
+  ]), DM_READ];
+DOCS['dm:Types'] = [sec('Meter tab: Types', ['Damage you and your pets dealt, split by damage type (Physical, Fire, Cold, Bleeding and so on). Rows are sorted by share. Damage over time rows (such as Burn or Poison) and retaliation rows are listed separately. The summary line shows Total (with the pets part in grey), DPS and the average hit.'])];
+DOCS['dm:Skills'] = [sec('Meter tab: Skills', ['Damage by skill, sorted by total, with the skill icon. Pet skills carry the pet name. Damage without a known skill is shown as "(no skill)" or "(unknown skill)"; damage over time as "DoT: type"; retaliation as "Retaliation: type". The summary line shows Total, DPS and the average hit.'])];
+DOCS['dm:Pets'] = [sec('Meter tab: Pets', ['Damage dealt by your pets, one row per pet (marked melee or ranged), each followed by its skills; sorted by total. The summary line shows the pets total with its share of all damage, DPS and the average hit.'])];
+DOCS['dm:Taken'] = [sec('Meter tab: Taken', ['Damage you receive, split by damage type and sorted by share. DPS here means damage per second coming in. The summary line shows Taken, DPS and the average hit.'])];
+
+/* ---- Teleport ---- */
+DOCS['tp'] = [
+  sec('Teleport', ['Saves places and jumps to them. Press F6 (or the button below) to open the point list in the game, pick a point and teleport.',
+    'To save a place, stand there and press Add current. Saving works only where the game allows a personal teleport. Points live in x64\\plugins\\GrimSwissKnife\\mods\\Teleport\\points.txt (one line per point, tab separated: x, y, z, name); you can edit it with the game closed, or press Reload.'], [
+    ['Open / close window', 'Opens or closes the Teleport window.'],
+    ['Double click to teleport', 'On by default. A double click on a point teleports to it. Otherwise use the Teleport button or Enter.'],
+    ['Close window after teleport', 'On by default. Closes the window after a jump.'],
+    ['Confirm before delete', 'On by default. Delete asks "Delete name?" with Yes and No first.'],
+    ['Open window key', 'Key that opens the window (F6 by default). Set key waits for the key you press (Esc cancels); Off disables the key. F8 and Enter are not accepted.'],
+    ['Window opacity', 'Background of the Teleport window, 0.30 to 1.00 (default 0.92).'],
+    ['Import from Grim Internals / DPYes', 'Reads the file GrimInternals_TeleportList.txt from the game folder and adds its points. Points you already have are skipped, and the file is never changed.'],
+  ]),
+  sec('Reading the Teleport window', ['The window opens only during play and closes when you leave it. While it is open, mouse and keyboard go to it instead of the game. Close it with the x, the key or the button.'], [
+    ['Search', 'Filters the list by name as you type (any part of the name, upper or lower case).'],
+    ['Add current', 'Saves your current position. The new point is selected and its name is ready to edit: by default it is the name of the current location (or "New point N"). Enter accepts, Esc cancels.'],
+    ['Reload', 'Reads points.txt again.'],
+    ['Name and x, y, z', 'The point name and its world coordinates. Click a name to select it; the columns can be resized.'],
+    ['Teleport', 'Jumps to the selected point (Enter does the same when you are not typing).'],
+    ['Rename', 'Edits the name in the row. Enter accepts, Esc or a click elsewhere cancels.'],
+    ['Delete', 'Removes the selected point (after asking, if Confirm before delete is on).'],
+    ['Status line', 'Shows the result of the last action, for example "Teleporting to ...", "Cannot save a point here" or "Imported N, skipped M".'],
+  ])];
+
+/* ---- BuffTracker ---- */
+const BT_READ = sec('Reading the windows', ['Four narrow windows sit under the game interface: Buffs, Debuffs, Auras and Cooldowns. A window with nothing to show draws nothing. While the settings window is open, every window gets a title and an outline and can be dragged; hover a row to see a tooltip with the source and the effect\'s stat lines.'], [
+  ['Row', 'Icon (or a letter on a coloured square when there is no icon), the effect name, x2 and so on when identical effects are merged, a small source tag, and the time left on the right. Permanent effects show no timer.'],
+  ['Bar behind the row', 'Shrinks as time runs out. Blue for buffs, red for debuffs, grey for auras and cooldowns.'],
+  ['Coloured stripe and tag', 'Show where the effect comes from: skill, devotion (devo.), item, summon (summ.), pet or enemy. Colours are set on the Colors and tags tab.'],
+  ['Ended rows', 'An effect that just ended stays dimmed with 0 for a few seconds (see Keep ended rows).'],
+  ['missing', 'A grey row for a buff or pet you asked to be reminded about while it is not active; it blinks right after it drops (see Remind when missing).'],
+  ['+N more', 'Shown when more rows are active than the row limit allows.'],
+]);
+const BT_CTRL = sec('Reading the control alert', ['A big plate that appears when your character is stunned, frozen, knocked down, asleep, trapped or immobilized. If several apply, the most important of the enabled kinds is shown, in the order listed. For Trapped it can show the time left. A sound plays when the control starts. With the settings window open, a dimmed sample plate is shown and can be dragged.']);
+DOCS['bt:Windows'] = [
+  sec('BuffTracker: Windows', ['Tracks the buffs, debuffs, auras and cooldowns on your character in four narrow windows, so you can see what is active and when it ends. Drag the windows while the settings window is open.'], [
+    ['Show', 'Shows or hides that window (per window).'],
+    ['Title', 'Shows the window title and the number of rows.'],
+    ['Direction', 'Grow down (default) or Grow up.'],
+    ['Name color', 'Colour of the effect names in that window.'],
+    ['Row limit (0 = no limit)', 'How many rows a window may show, 0 to 20 (default 10). Extra rows are summed up as "+N more".'],
+    ['Scale (%)', 'Size of all four windows, 50 to 200 (default 100).'],
+    ['Background opacity (%)', 'Opacity of the row backgrounds, 0 to 100 (default 100).'],
+    ['Keep ended rows, s (0 = off)', 'How long an ended effect stays dimmed in the list, 0 to 10 seconds (default 3).'],
+    ['Skill icons', 'Shows the game icons of skills. On by default.'],
+    ['Hide cooldowns shorter than, s', 'Cooldowns shorter than this are not shown, 0.1 to 5.0 (default 1.5).'],
+    ['Reset positions', 'Puts all windows back to their default places.'],
+  ]), BT_READ];
+DOCS['bt:Hidden effects'] = [
+  sec('BuffTracker: Hidden effects', ['Pick the effects you do not want to see in the windows. A hidden effect is still recorded in the Journal. Hiding a skill also hides its cooldown row.',
+    'Your own effects are listed right away; effects from enemies and allies are added once they have been seen.'], [
+    ['Search', 'Filters the list by name.'],
+    ['List', 'Grouped by source: Own skills, Devotions, Items, Summons, Pets & allies, Enemies. Checked effects come first, then the rest alphabetically. Tick the box (or click the name) to hide an effect. Hover a row for its tooltip.'],
+    ['Checked: n of total', 'How many effects are hidden.'],
+    ['Clear all', 'Un-hides everything in this list (the reminder list is not touched).'],
+  ]), BT_READ];
+DOCS['bt:Remind when missing'] = [
+  sec('BuffTracker: Remind when missing', ['Pick the buffs and pets that you always want active. While one is not active, it stays in its window as a grey "missing" row, and blinks when it has just dropped. This works for your own buffs, auras and pets or summons.'], [
+    ['Blink when it goes missing, s', 'How long the row blinks after the effect drops, 0 to 10 (default 3). 0 turns blinking off.'],
+    ['Search', 'Filters the list by name.'],
+    ['List', 'Same layout as in Hidden effects, but only effects that can be reminded about. Tick the box (or click the name) to add one.'],
+    ['Checked: n of total', 'How many effects are on the reminder list.'],
+    ['Clear all', 'Empties the reminder list.'],
+  ]), BT_READ];
+DOCS['bt:Colors and tags'] = [
+  sec('BuffTracker: Colors and tags', ['Controls the small source tag shown on every row and in the lists (skill, devo., item, summ., pet, enemy), and its colours.'], [
+    ['Frame', 'Draws an outline around the tag (off by default).'],
+    ['Background', 'Fills the tag with its colour (on by default).'],
+    ['Text', 'Writes the source word in the tag (on by default). If all three are off, no tag is shown.'],
+    ['Table: Source, Frame, Background, Text', 'One row per source (Own skills, Devotions, Items, Summons, Pets & allies, Enemies) with a colour square for each part.'],
+    ['Reset colors', 'Puts the tag colours back to their defaults.'],
+  ]), BT_READ];
+DOCS['bt:Control alert'] = [
+  sec('BuffTracker: Control alert', ['Settings of the big warning plate for stun, freeze and similar control effects, with a sound.'], [
+    ['Show control alert', 'Switches the plate on or off (on by default).'],
+    ['Frame / Background / Text', 'Which parts of the plate are drawn (all on by default). With Text off only the timer is shown.'],
+    ['Show remaining time', 'Shows the time left for Trapped (on by default).'],
+    ['Blink', 'Makes the plate blink (on by default).'],
+    ['Window title', 'Shows the title "Control alert" above the plate (off by default).'],
+    ['Size', 'Size of the plate, 100 to 400% (default 220%).'],
+    ['Opacity', '20 to 100% (default 100%).'],
+    ['Table: Kind, Show, Preview, Frame, Background, Text', 'One row per kind: Stunned, Frozen, Knocked down, Asleep, Trapped, Immobilized. Show turns that kind on or off (Immobilized is off by default); Preview shows how the plate will look; the three squares set its colours.'],
+    ['Play sound', 'Plays a sound when a control starts (on by default).'],
+    ['Sound file', 'Which sound to play. The list shows the .wav files from x64\\plugins\\GrimSwissKnife\\mods\\BuffTracker\\sounds; put your own 16-bit WAV files there.'],
+    ['Volume', '0 to 200% (default 100%).'],
+    ['Pause between sounds, s', 'Minimum time between two sounds, 0 to 10 (default 1.0).'],
+    ['Test', 'Shows a sample plate for 2 seconds and plays the sound.'],
+    ['Reset colors', 'Puts the plate colours back to their defaults.'],
+  ]), BT_CTRL];
+DOCS['bt:Journal'] = [
+  sec('BuffTracker: Journal', ['What appeared on your character and when it ended: buffs, debuffs, auras, cooldowns and control. Hover a name to see what the effect does. It keeps the latest 500 events in memory (they are not saved to a file) and is cleared when you return to the menu.'], [
+    ['Buffs, Debuffs, Auras, Cooldowns, Control', 'Choose which kinds of events are listed (all on by default).'],
+    ['Search', 'Filters the list by name.'],
+    ['List columns', 'Local time; event (+ kind in green when it appeared, a minus in grey when it ended, "control" in red for control effects); icon, name and source tag; "lasted x.xs" on end events. Newest first.'],
+    ['events: n', 'Number of events in the list.'],
+    ['Pause journal', 'Stops recording new events while ticked.'],
+    ['Clear journal', 'Empties the list.'],
+  ]), BT_READ];
+
+/* ---- LootFilter ---- */
+const LF_FILES = sec('Files', ['Each filter is a file in x64\\plugins\\GrimSwissKnife\\mods\\LootFilter\\filters\\. Updates never overwrite this folder. Sounds are .wav files (16-bit) in x64\\plugins\\GrimSwissKnife\\mods\\LootFilter\\sounds\\; put your own there and they appear in the rule\'s Sound list.']);
+DOCS['lf:Filter'] = [
+  sec('LootFilter: Filter', ['Hides or highlights items on the ground and can pick them up for you. You write rules; the filter decides for every item that drops.',
+    'How rules work: they are checked from top to bottom, and the first rule that matches an item decides. Items that match no rule are shown as the game shows them. A rule with no conditions matches every item, so put broad rules at the bottom. With no filter selected, the game decides everything and auto loot picks up nothing.'], [
+    ['Selected filter', 'The active filter. "(no filter)" turns filtering off. Switching with unsaved changes asks you first.'],
+    ['+', 'Creates a new filter (you can also paste one from the clipboard).'],
+    ['Edit', 'Changes the filter name and description.'],
+    ['Duplicate', 'Makes a copy named "name (copy)" and switches to it.'],
+    ['Export filter', 'Copies the filter text to the clipboard, so you can share it. Paste it in the New filter dialog.'],
+    ['Delete filter', 'Deletes the filter file after asking. The last filter cannot be deleted.'],
+    ['Remove broken rules', 'Appears only if some rules in the file could not be read; editing is locked until you remove them.'],
+    ['Rules / Add rule N/200', 'Opens the rule editor for a new rule. A filter holds up to 200 rules.'],
+    ['Rule list', 'One row per rule: a checkbox to switch it on or off, its number, a summary (or its name), a green Show or red Hide badge, "pickup" if it picks up, a colour square if it sets a label colour, a note sign if it plays a sound. Buttons: Edit, Up, Down, Copy, Del (Del is immediate). Changes in the list are saved at once.'],
+    ['Status line', 'Confirms saving or explains a problem, for example "Not saved" if the file could not be written.'],
+    ['Rule sound volume', 'Volume of rule sounds, 0 to 100% (default 70%).'],
+  ]),
+  sec('The rule editor', ['Opens with Add rule or Edit. A rule says what to do with items that match all of its conditions.'], [
+    ['Name (optional)', 'Your own name for the rule. If empty, a summary is made from the conditions.'],
+    ['Visibility', 'Show (default) or Hide. Hide rules ignore the label colour, the sound and pick-up.'],
+    ['Pick up automatically', 'Items matching this rule are picked up by auto loot (needs "Enable auto loot" on the Auto loot tab).'],
+    ['Label colour', 'Colour of the item name on the ground. "As in the game" leaves the name alone.'],
+    ['Sound / Play', 'A sound played once when a matching item first appears on the ground. Play tests it.'],
+    ['Conditions', 'All conditions must match. Add condition adds one, Remove deletes one.'],
+  ]),
+  sec('Conditions', ['Each condition kind can be used once per rule, except Stat and Affix, which can repeat.'], [
+    ['Rarity', 'Item rarity: Common, Magic, Rare, Epic, Legendary, Monster Infrequent, Set, Double rare.'],
+    ['Item type', 'Chosen from a picker of 28 types: weapons (one- and two-handed), off-hands, armor pieces, rings, amulets, medals, components, relics, quest items, potions and iron bits. Each group has All and None buttons and the picker has a search box.'],
+    ['Level requirement', 'The level needed to use the item, with a minimum and/or a maximum.'],
+    ['Character level', 'Your character\'s level, with a minimum and/or a maximum.'],
+    ['Text contains', 'Part of the item name or of its stat lines, in the game language. Several parts separated by commas: any of them matches.'],
+    ['Affix', 'Pick affixes (prefixes and suffixes) from a catalogue of the game\'s affixes, filtered by kind, rarity and search, or type parts of an affix name. Matches if any chosen one is on the item.'],
+    ['For my masteries', 'Items that give bonuses to your character\'s masteries.'],
+    ['Set item', 'Any, already have, or do not have yet (for set pieces).'],
+    ['Blueprint', 'Any, already known, or not known yet.'],
+    ['Lore note', 'Any, already have, or do not have yet.'],
+    ['Armour', 'Armour value range, and optionally a comparison with what you wear in that slot: lower than worn, or not lower than worn.'],
+    ['Stat', 'Pick stats from a list (resistances, damage, retaliation, attributes, health and energy, speed, armor and block, skills and more), "any of" or "all of", optionally with a minimum value for each.'],
+    ['Resistance count', 'At least N different resistances on the item (1 to 10), optionally each from a minimum percent. Elemental resistance counts as three.'],
+  ]), LF_FILES];
+DOCS['lf:Auto loot'] = [
+  sec('LootFilter: Auto loot', ['Picks up items for you. It uses the rules of your filter: only rules with "Pick up automatically" ticked are picked up. It is off by default.'], [
+    ['Enable auto loot', 'Switches auto loot on or off (off by default).'],
+    ['Radius, m', 'How far from the character items are picked up, 2 to 30 (default 20).'],
+    ['Trigger', 'When the character starts moving (default): items are picked up at the moment you start to move. Continuously: at any moment, which can interrupt what the character is doing.'],
+    ['In combat', 'Do not pick up in combat (default), or Pick up always.'],
+    ['Delay after combat, s', 'How long to wait after a fight before picking up, 0 to 5 (default 2.5). Greyed out when "Pick up always" is chosen.'],
+  ]), LF_FILES];
+
+/* ---- Prism ---- */
+const PR_PICK = 'Colours are chosen by letter from the game\'s own 22 text colours. Click the square to open the list of colours; hovering one shows its letter.';
+DOCS['pr:Stats'] = [
+  sec('Prism: Stats', ['Colours the stat lines in item tooltips by kind of stat (damage types, health, speed, armor, control and so on), so important numbers stand out. The game\'s text is not replaced; only its colours change. ' + PR_PICK], [
+    ['Colour: Stat name only / Name and number', 'Whether only the name of the stat is coloured (default) or the number as well.'],
+    ['Resistances take the colour of their damage type', 'On by default. A fire resistance line uses the fire colour, and so on.'],
+    ['Damage over time uses the colour of its damage type', 'On by default.'],
+    ['Colour the rolled number by roll quality', 'On by default. In "Stat name only" mode, colours the rolled number as bad, middle or good. It needs the game option "Detailed Item Tooltips" or the Ctrl key held while you hover an item.'],
+    ['Bad / Middle / Good', 'Colours for a poor, average and strong roll (red, yellow and green by default).'],
+    ['Range in brackets', 'Colour of the [min-max] range the game shows; "same as the value" by default, or pick a colour, or Off.'],
+    ['Stat kind / colour', 'One row per kind of stat with its colour and a live preview: Physical, Pierce, Bleeding, Fire, Cold, Lightning, Elemental, Poison & Acid, Vitality, Aether, Chaos, Attributes, Health & Energy, Offensive / Defensive Ability, Speed, Critical damage, Skill modifiers, Pet bonuses, Retaliation, Skill parameters, Armor, Block and shield, Crowd control protection, Crowd control, All damage. "Off" leaves the line alone.'],
+    ['Reset to defaults', 'Restores the default colours of this tab.'],
+  ])];
+DOCS['pr:Item names'] = [
+  sec('Prism: Item names', ['Colours item names by rarity, part by part: the prefix and suffix by their own rarity and the base name by the base item. ' + PR_PICK], [
+    ['Colour item names', 'Switches name colouring on or off (on by default). Everything below is greyed out while it is off.'],
+    ['Add the mastery name to skill names in item tooltips', 'On by default. Writes the mastery in brackets after a skill name, for example "+3 to Brimstone (Demolitionist)".'],
+    ['Name part / colour', 'One row per part with a sample: Common, Magical, Rare, Monster Infrequent, Epic, Legendary, Other, Quality word, Empowered, Mythical, Ascended / Awakened. "As in the game" leaves a part alone, unless an earlier part is coloured, in which case it gets its default colour so it does not inherit.'],
+    ['Set items use their own colour (base name only)', 'Off by default. When on, the base name of set items uses the colour picked next to it.'],
+    ['Reset to defaults', 'Restores the default colours of this tab.'],
+  ])];
+DOCS['pr:Palette'] = [
+  sec('Prism: Palette', ['The game has 22 text colours, each with a letter. Changing a colour here changes it everywhere the game uses it, including the game\'s own texts. If the game\'s colour table cannot be found, this tab says so and is unavailable.'], [
+    ['Use my colours', 'On by default. Turn it off to use the game\'s original colours.'],
+    ['22 colour rows', 'One row per letter (B G R W Y P O S F C I A M K D T L E H Q X Z): click the square to pick a colour or type RGB values. Reset puts that one colour back (greyed out until it is changed).'],
+  ])];
+
+/* ---- panel ---- */
+const SUBKEY = { resists: ['rt', 'General'], buffs: ['bt', 'Windows'], loot: ['lf', 'Filter'], prism: ['pr', 'Stats'] };
+function docKeys() {
+  const p = ST.page;
+  switch (p) {
+    case 'host': return ['host:' + ST.hostTab];
+    case 'resists': return ['rt:' + (ST.sub.rt || 'General')];
+    case 'meter': return ['dm', 'dm:' + DM.tab];
+    case 'teleport': return ['tp'];
+    case 'buffs': return ['bt:' + (ST.sub.bt || 'Windows')];
+    case 'loot': return ['lf:' + (ST.sub.lf || 'Filter')];
+    case 'prism': return ['pr:' + (ST.sub.pr || 'Stats')];
+  }
+  return [];
+}
+let DOCKEY = '';
+function docUpdate() {
+  const el = $('doc'); if (!el) return;
+  const keys = docKeys(), key = keys.join('|');
+  if (key === DOCKEY) return; DOCKEY = key;
+  const p = ST.page;
+  const sk = SUBKEY[p];
+  const where = p === 'meter' ? 'Settings and ' + DM.tab + ' tab' : p === 'host' ? ST.hostTab + ' tab' : p === 'teleport' ? 'Settings and window' : (ST.sub[sk[0]] || sk[1]) + ' tab';
+  const secs = keys.flatMap(k => DOCS[k] || []);
+  el.replaceChildren(h('h2', {}, 'About this view'), h('div', { class: 'doc-where' }, PAGE_NAME[p] + ' › ' + where),
+    ...secs.map(s => h('section', {}, h('h3', {}, s.t), ...s.p.map(t => h('p', {}, t)),
+      s.l.length ? h('ul', {}, s.l.map(([k, v]) => h('li', {}, h('b', {}, k), ' — ', v))) : null)));
+}
+
+/* ====================== init ====================== */
+function go(p) {
+  ST.page = p; store.set('page', p);
+  document.querySelectorAll('.page').forEach(s => { s.hidden = s.id !== 'page-' + p; });
+  document.querySelectorAll('.ptab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.page === p)));
+  if (p === 'host') HOSTWIN.r();
+  refreshAll();
+}
+document.querySelectorAll('.ptab').forEach(b => b.addEventListener('click', () => go(b.dataset.page)));
+$('edit').addEventListener('change', e => { ST.edit = e.target.checked; refreshAll(); });
+const savedTheme = store.get('theme'); if (savedTheme && TH[savedTheme]) ST.theme = savedTheme;
+applyLook();
+buildHost(); buildResists(); buildMeter(); buildTeleport(); buildBuffs(); buildLoot(); buildPrism();
+const sp = location.hash.slice(1) || store.get('page'); go(sp && $('page-' + sp) ? sp : 'host');
+</script>
+</body>
+</html>

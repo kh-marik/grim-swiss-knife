@@ -2,112 +2,9 @@
 
 A pack of in-game tools for **Grim Dawn**: loot filter with auto pickup, buff and cooldown tracker, damage meter, resistance overlay, coloured item tooltips and teleport points. Everything lives in one settings window opened with **F8**, works on Windows (Steam and GOG) and on the Steam Deck, and does not modify the game's own files.
 
-**[Download the latest release](https://github.com/kh-marik/grim-swiss-knife/releases/latest)** · [All releases](https://github.com/kh-marik/grim-swiss-knife/releases)
+**[Download the latest release](https://github.com/kh-marik/grim-swiss-knife/releases/latest)** · **[Watch demo](https://kh-marik.github.io/grim-swiss-knife/demo.html)** · [All releases](https://github.com/kh-marik/grim-swiss-knife/releases)
 
-![All windows at once](docs/img/overview.jpg)
-
-*Everything at once: DamageMeter and ResistsTracker on the left, the Teleport and settings windows in the middle, BuffTracker on the right.*
-
-## Modules
-
-Every module can be switched off or hidden in the **Mods** tab. Overlay windows are dragged with the mouse while the settings window is open.
-
-### LootFilter
-
-Named filters made of rules that are checked from top to bottom; the first rule that matches an item decides. A rule shows or hides the item, can recolour its label on the ground, play a sound and mark it for automatic pickup.
-
-- Conditions: item type (the game's own type tree), rarity, level, a stat from a list with a threshold, affix, text, number of resistances, armor compared with the equipped piece, blueprint or lore note already known, set item owned or not, items for your masteries.
-- Auto loot: radius, trigger, behaviour in combat and delay after combat. Off by default.
-- Filters are plain text files and can be exported and shared.
-
-![Filter rules](docs/img/lootfilter-rules.png)
-
-*Rules of a filter.*
-
-![Rule editor](docs/img/lootfilter-rule-editor.png)
-
-*Rule editor.*
-
-![Item type picker](docs/img/lootfilter-item-types.png)
-
-*Item type picker.*
-
-![Auto loot settings](docs/img/lootfilter-autoloot.png)
-
-*Auto loot.*
-
-### BuffTracker
-
-Four narrow windows: buffs, debuffs, auras and cooldowns, with skill icons from the game, remaining time and a tag of the source (skill, item, devotion, summon, enemy).
-
-- Tooltip with the stat lines of an effect, journal of what was applied and when.
-- A list of effects to hide and a list of effects to remind about when they are missing.
-- A warning with a sound when the character is under crowd control.
-- Per window: direction, row limit, title, name colour; scale and opacity for all windows.
-
-![BuffTracker windows](docs/img/bufftracker-windows.png)
-
-*Debuffs, buffs, cooldowns and auras.*
-
-![Debuffs window](docs/img/bufftracker-debuffs.png)
-
-*Debuffs: one still running, two just ended.*
-
-![BuffTracker settings](docs/img/bufftracker-settings.png)
-
-*Window settings.*
-
-### DamageMeter
-
-Damage by source with tabs Types, Skills, Pets and Taken: DPS, peak, total, best hit and share. Counts damage over time and retaliation, keeps the last fight on screen, has a compact view. **F7** switches to the next tab of the meter.
-
-![DamageMeter and ResistsTracker overlays](docs/img/overview-damage-resists.png)
-
-*DamageMeter (top) and ResistsTracker (bottom).*
-
-![DamageMeter settings](docs/img/damagemeter-settings.png)
-
-*Settings.*
-
-### ResistsTracker
-
-Resistance overlay: current value and cap, overcap, a bar that shows how much overcap is left, sounds when a resistance drops below the cap or gets shredded, and a log of changes.
-
-![ResistsTracker settings](docs/img/resiststracker-settings.png)
-
-*Settings.*
-
-### Prism
-
-Colours the game text without replacing game files: stat lines by the kind of stat, item names by rarity, the rolled number by how good the roll is (red, yellow, green). Every colour can be changed.
-
-![Prism stat colours](docs/img/prism-stats.png)
-
-*Stat colours with a live sample for each kind.*
-
-### Teleport
-
-A list of saved points with search; **F6** opens the window. A new point is named after the current area. Points can be imported from the teleport list of Grim Internals.
-
-![Teleport window](docs/img/teleport-window.png)
-
-*Teleport window.*
-
-![Teleport settings](docs/img/teleport-settings.png)
-
-*Settings.*
-
-### Settings window
-
-The **Mods** tab: language (English, Russian), font and size, theme, game speed, updates and the list of modules. The **Colors** tab holds the damage type palette shared by the overlays.
-
-![Mods tab](docs/img/host-mods.png)
-
-*Mods tab.*
-
-![Colors tab](docs/img/host-colors.png)
-
-*Colors tab.*
+![Grim Swiss Knife in the game](docs/img/overview.jpg)
 
 ## Install
 
@@ -144,12 +41,118 @@ At game start the pack checks this repository for a new release and shows a noti
 - Settings, filters, teleport points and logs are in `x64\plugins\GrimSwissKnife\`.
 - To remove the pack delete `x64\dsound.dll`, `x64\plugins\GrimSwissKnife.asi` and the folder `x64\plugins\GrimSwissKnife\`. On the Steam Deck also clear the launch options.
 
+## Modules
+
+Every module can be switched off or hidden in the **Mods** tab. Overlay windows are dragged with the mouse while the settings window is open.
+
+### LootFilter
+
+Named filters made of rules that are checked from top to bottom; the first rule that matches an item decides. A rule shows or hides the item, can recolour its label on the ground, play a sound and mark it for automatic pickup.
+
+- Conditions: item type (the game's own type tree), rarity, level, a stat from a list with a threshold, affix, text, number of resistances, armor compared with the equipped piece, blueprint or lore note already known, set item owned or not, items for your masteries.
+- Auto loot: radius, trigger, behaviour in combat and delay after combat. Off by default.
+- Filters are plain text files and can be exported and shared.
+
+![Filter rules](docs/img/lootfilter-rules.png)
+
+*Rules of a filter.*
+
+<p><img src="docs/img/lootfilter-rule-editor.png" alt="Rule editor" width="48%"> <img src="docs/img/lootfilter-item-types.png" alt="Item type picker" width="48%"></p>
+
+*Rule editor and the item type picker.*
+
+<p><img src="docs/img/lootfilter-autoloot.png" alt="Auto loot settings" width="48%"></p>
+
+*Auto loot.*
+
+### BuffTracker
+
+Four narrow windows: debuffs, buffs, cooldowns and auras, with skill icons from the game, remaining time and a tag of the source (skill, item, devotion, summon, enemy).
+
+<p><img src="docs/img/bufftracker-debuffs.png" alt="Debuffs window" width="24%"> <img src="docs/img/bufftracker-buffs.png" alt="Buffs window" width="24%"> <img src="docs/img/bufftracker-cooldowns.png" alt="Cooldowns window" width="24%"> <img src="docs/img/bufftracker-auras.png" alt="Auras window" width="24%"></p>
+
+*Debuffs, buffs, cooldowns and auras. Rows that just ended stay dimmed for a few seconds.*
+
+- Tooltip with the stat lines of an effect, journal of what was applied and when.
+- A list of effects to hide and a list of effects to remind about when they are missing.
+- A warning with a sound when the character is under crowd control.
+- Per window: direction, row limit, title, name colour; scale and opacity for all windows.
+
+![BuffTracker settings](docs/img/bufftracker-settings.png)
+
+*Window settings.*
+
+### DamageMeter
+
+Damage by source with tabs Types, Skills, Pets and Taken: DPS, peak, total, best hit and share. Counts damage over time and retaliation, keeps the last fight on screen, has a compact view. **F7** switches to the next tab of the meter.
+
+![DamageMeter window](docs/img/damagemeter-window.png)
+
+*Skills tab after a fight.*
+
+<p><img src="docs/img/damagemeter-settings.png" alt="DamageMeter settings" width="48%"></p>
+
+*Settings.*
+
+### ResistsTracker
+
+Resistance overlay: current value and cap, overcap, a bar that shows how much overcap is left, sounds when a resistance drops below the cap or gets shredded, and a log of changes.
+
+![ResistsTracker window](docs/img/resiststracker-window.png)
+
+*Value / cap and overcap.*
+
+<p><img src="docs/img/resiststracker-settings.png" alt="ResistsTracker settings" width="48%"></p>
+
+*Settings.*
+
+### Prism
+
+Colours the game text without replacing game files: stat lines by the kind of stat, item names by rarity, the rolled number by how good the roll is (red, yellow, green). Every colour can be changed.
+
+![Prism stat colours](docs/img/prism-stats.png)
+
+*Stat colours with a live sample for each kind.*
+
+### Teleport
+
+A list of saved points with search; **F6** opens the window. A new point is named after the current area. Points can be imported from the teleport list of Grim Internals.
+
+![Teleport window](docs/img/teleport-window.png)
+
+*Teleport window.*
+
+<p><img src="docs/img/teleport-settings.png" alt="Teleport settings" width="48%"></p>
+
+*Settings.*
+
+### Settings window
+
+The **Mods** tab: language (English, Russian), font and size, theme, game speed, updates and the list of modules. The **Colors** tab holds the damage type palette shared by the overlays.
+
+![Mods tab](docs/img/host-mods.png)
+
+*Mods tab.*
+
+<p><img src="docs/img/host-colors.png" alt="Colors tab" width="48%"></p>
+
+*Colors tab.*
+
+## Roadmap
+
+Planned features, in the order they are meant to be done. No dates.
+
+1. **Death recap** - What killed you and with what. The game pauses when you respawn, every death is saved to a file.
+2. **Illusion transfer** - Illusions stay on when you change equipment.
+3. **Hit chance plate** - Your chance to hit and to crit the current target, and its chance against you.
+4. **Ground hazard warning** - An alert when the character stands in a damaging pool.
+5. **BuffTracker: your effects on bosses** - Effects you put on a boss are tracked like your own buffs. Bosses only.
+6. **DamageMeter: damage over time by skill** - Periodic damage is counted for the skill that applied it.
+7. **DamageMeter: top attackers** - Who hits you the hardest, in the Taken tab.
+8. **Inventory highlight** - Items in the inventory are highlighted by your own conditions.
+
 ## Credits
 
 Uses [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader), [MinHook](https://github.com/TsudaKageyu/minhook), [Dear ImGui](https://github.com/ocornut/imgui) and the fonts Fira Code, Inter, JetBrains Mono, IBM Plex Sans and PT Sans. Their license texts are in the `licenses` folder of the archive.
 
 This is an unofficial fan project, not affiliated with Crate Entertainment. Use it at your own risk.
-
----
-
-Detailed descriptions of all modules are coming soon.
