@@ -36,6 +36,9 @@ WINEDLLOVERRIDES="dsound=n,b" %command%
 
 At game start the pack checks this repository for a new release and shows a notice. Nothing is installed by itself: press **Update** in the Mods tab, the files are downloaded, checked against a signature and applied at the next game start. Settings, filters and teleport points are never overwritten. The check can be switched off in the same tab.
 
+- The notice and the settings window (**F8**, Mods tab only) also work in the main menu, so the pack can be updated before loading a character.
+- Any of the last releases can be installed from the same tab: pick a version in the list and press **Install**. Going back to an older release works the same way (not older than 1.1.0); after that the notice stays quiet until a newer release appears.
+
 ## Settings and removal
 
 - Settings, filters, teleport points and logs are in `x64\plugins\GrimSwissKnife\`.

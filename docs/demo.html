@@ -439,7 +439,7 @@ const alpha = (c, a) => `color-mix(in srgb, ${c} ${Math.round(a * 100)}%, transp
 /* ---------- pages, host window frame ---------- */
 const HOSTTABS = ['Mods', 'Colors', 'BuffTracker', 'DamageMeter', 'LootFilter', 'Prism', 'ResistsTracker', 'Teleport'];
 const MODPAGE = { BuffTracker: 'buffs', DamageMeter: 'meter', LootFilter: 'loot', Prism: 'prism', ResistsTracker: 'resists', Teleport: 'teleport' };
-const MODS = [['BuffTracker', '1.0.0'], ['DamageMeter', '1.1.3'], ['LootFilter', '1.0.2'], ['Prism', '1.0.0'], ['ResistsTracker', '2.2.4'], ['Teleport', '1.1.1']];
+const MODS = [['BuffTracker', '1.0.1'], ['DamageMeter', '1.1.3'], ['LootFilter', '1.0.3'], ['Prism', '1.0.1'], ['ResistsTracker', '2.2.5'], ['Teleport', '1.1.1']];
 const MS = { status: {}, enabled: {}, enabled0: {}, vis: {}, none: false };
 MODS.forEach(([n]) => { MS.status[n] = 'loaded'; MS.enabled[n] = true; MS.enabled0[n] = true; MS.vis[n] = true; });
 let HOSTWIN = null;
@@ -471,7 +471,7 @@ function upStatus() {
     case 'Downloading': return h('span', { class: 'muted' }, `Downloading: ${UP.done.toFixed(1)} of ${UP.total.toFixed(1)} MB`);
     case 'Ready': return h('span', { style: 'color:#73E673' }, 'Ready, restart the game');
     case 'Partial': return h('span', { style: 'color:#FF6666' }, 'Update applied partly, see the log');
-    case 'Failed': return h('span', { style: 'color:#FF6666' }, `Failed: ${UP.reason}`);
+    case 'Failed': return h('span', { style: 'color:#FF6666' }, 'Could not get updates, try again later');
   }
 }
 function setUp(s) { UP.pending = null; clearTimeout(UP.timer); clearInterval(UP.timer); UP.state = s; UPD && UPD.r(); const d = $('up-demo'); if (d) d.value = s; }
@@ -563,7 +563,7 @@ function buildHost() {
       tb('Update staged (10 s)', 'Update is ready, restart the game', 10),
       tb('Mods updated (6 s)', `Mods updated to ${UP.ver}`, 6),
       tb('Settings moved (8 s)', 'Settings moved to the new folder GrimSwissKnife', 8),
-      h('label', {}, h('input', { type: 'checkbox', onchange: e => { ST.loading = e.target.checked; toastDraw(); } }), ' Loading screen / no player (plate hidden)')),
+      h('label', {}, h('input', { type: 'checkbox', onchange: e => { ST.loading = e.target.checked; toastDraw(); } }), ' Loading screen (plate hidden)')),
     h('div', { id: 'toast-scene', class: 'scene' }), h('div', { id: 'toast-info', class: 'muted' }));
   $('page-host').append(h('p', { class: 'note' }, 'Host window (F8): Mods and Colors tabs, then one tab per loaded mod (click a mod tab to jump to its page). Font, font size and theme here change every window on every page.'),
     h('div', { class: 'grid', style: 'margin-top:12px' }, h('div', { class: 'cell' }, HOSTWIN), h('div', { class: 'cell' }, demo)));
@@ -1506,7 +1506,7 @@ DOCS['host:Mods'] = [
     ['Check for updates at start', 'On by default. When on, the pack looks for a newer release a few seconds after the game starts.'],
     ['Check now', 'Looks for a newer release right away. The status text next to it shows the result. The button is grayed out while a check or download is running.'],
     ['Update', 'Appears only when a newer version is found. It downloads and checks the update. See "Updates" below.'],
-    ['Install another version', 'Shown at any log level. The list holds up to five of the last stable versions, newest first, with the installed one marked. Install is grayed out while the installed version is selected; otherwise it says that the version will be installed at the next game start. Going back to an older version is done the same way. After going back, the "update available" notice stays quiet until a newer release appears. Older versions are kept for rolling back.'],
+    ['Install another version', 'The list holds up to five of the last stable versions, newest first, with the installed one marked. Install is grayed out while the installed version is selected; otherwise it says that the version will be installed at the next game start. Going back to an older version is done the same way. After going back, the "update available" notice stays quiet until a newer release appears. Older versions are kept for rolling back.'],
     ['Mods table: Name, Version', 'Every mod found in x64\\plugins\\GrimSwissKnife\\mods and its version. If no mods are found, the table says so.'],
     ['Mods table: Status', 'loaded (green) = running. disabled (gray) = switched off. faulted (red) = it failed while running; hover the word for a note and see the log. incompatible (orange) = it needs a newer host version.'],
     ['Mods table: Enabled', 'Whether the mod is loaded when the game starts. Changes apply only after you restart the game; the message "Restart the game to apply Enabled changes." reminds you.'],
@@ -1521,10 +1521,10 @@ DOCS['host:Mods'] = [
     ['Downloading: A of B MB', 'The download is in progress.'],
     ['Ready, restart the game', 'The update is downloaded; it is finished when the game starts next time.'],
     ['Update applied partly, see the log', 'Some files could not be copied; the copy is tried again at the next start.'],
-    ['Failed: reason', 'The check or the download did not work; the reason is shown.'],
+    ['Could not get updates', 'The check or the download did not work, usually because there is no connection. Try again later; the technical reason is written to the log.'],
     ['Updates are not configured', 'This build has no update source, so checking is off.'],
   ]),
-  sec('Notices on the screen', ['The host shows one small notice at a time at the top center of the screen; the next ones wait in a queue. Notices are not shown on loading screens or when there is no character.'], [
+  sec('Notices on the screen', ['The host shows one small notice at a time at the top center of the screen; the next ones wait in a queue. Notices are not shown on loading screens. In the main menu only the update notices are shown.'], [
     ['Update X is available - open the settings (F8)', 'Shown once for each new version (10 s).'],
     ['Update is ready, restart the game', 'Shown after the update is downloaded (10 s).'],
     ['Mods updated to X', 'Shown at game start after an update was applied (6 s).'],
